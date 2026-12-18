@@ -20,7 +20,7 @@ Third-party material retains its own terms.
  let draft=$state<Preferences>(),base=$state<Preferences>({}),attempted=$state(false),loading=$state(false),loadFailed=$state(false),eligible=$state<number[]|undefined>();
  const patch=$derived(draft?preferencePatch(draft,base,firmware.pwm_count):{}),dirty=$derived(Object.keys(patch).length>0);
  const usesThunder=$derived(draft&&['button_short','button_long','button_double'].some(k=>draft![k]===2));
- const flags: [string, UiText][]=[['no_error_logging',source("devicepreferences.disableErrorLogging_71ce0")],['info_logging',source("devicepreferences.enableInfoLogging_b7cd6")],['ignoreupgrade',source("devicepreferences.ignoreUpgrade")]];
+ const flags: [string, UiText][]=[['no_error_logging',source("devicepreferences.disableErrorLogging_71ce0")],['info_logging',source("devicepreferences.enableInfoLogging_b7cd6")]];
  $effect(()=>{if(active&&!attempted&&!busy&&!$configurationState.recovery)void load();});
  async function load(refresh=false){attempted=true;loading=true;loadFailed=false;try{loadFailed=!await perform(async()=>{
   const next=decodePreferences(await readSavedConfiguration(preferenceKeys(firmware.pwm_count),refresh),firmware.pwm_count);
@@ -51,14 +51,21 @@ Third-party material retains its own terms.
  </section>
  <section class="preference-group"><h3>{$t("devicepreferences.loggingAndIndication_b206c")}</h3>
  <fieldset disabled={busy}><legend class="visually-hidden">{$t("devicepreferences.loggingAndStatusLED_281d8")}</legend>
- {#each [...flags,...(firmware.pwm_count===10?[['nostatus',source("devicepreferences.disableStatusLED_254fc")] as const,['updateled',source("devicepreferences.updateLed")] as const]:[])] as [key,label]}
+ {#each [...flags,...(firmware.pwm_count===10?[['nostatus',source("devicepreferences.disableStatusLED_254fc")] as const]:[])] as [key,label]}
  {#if typeof draft[key]==='boolean'}<label class="check"><input type="checkbox" checked={draft[key]===true} onchange={e=>set(key,e.currentTarget.checked)}/>{$renderText(label)}</label>
  {:else}<label>{$renderText(label)}<select value="unknown" onchange={e=>set(key,e.currentTarget.value==='true')}><option disabled value="unknown">{$t("devicepreferences.unknownPreserved_50f93")} {JSON.stringify(draft[key])}</option><option value="false">{$t("devicepreferences.no_816c5")}</option><option value="true">{$t("devicepreferences.yes_5397e")}</option></select></label>{/if}{/each}
  </fieldset>
  {#if firmware.pwm_count===8}<p>{$t("devicepreferences.statusLEDConfigurationIsAvailableOnSunRiser10Only_d4d4c")}</p>{/if}
- <p>{$t("devicepreferences.updateCheckHelp")}</p>
  <p>{$t("devicepreferences.loggingPreferencesControlFutureRecordsExistingFilesCanStill_8645b")}</p><a href="#diagnostics">{$t("devicepreferences.deviceDiagnosticsAndLocalLogs_b1ff8")}</a>
  <details><summary>{$t("devicepreferences.helpAndAdvancedControls_225f6")}</summary><p>{$t("devicepreferences.modernSunRiserKeepsAdvancedSectionsDiscoverableAndProvidesLocal_7618b")}</p></details>
+ </section>
+ <section class="preference-group firmware-group"><h3>{$t("devicepreferences.firmwareUpdates")}</h3>
+ <fieldset disabled={busy}><legend class="visually-hidden">{$t("devicepreferences.firmwareUpdates")}</legend>
+ {#each [['ignoreupgrade',source("devicepreferences.ignoreUpgrade")] as const,...(firmware.pwm_count===10?[['updateled',source("devicepreferences.updateLed")] as const]:[])] as [key,label]}
+ {#if typeof draft[key]==='boolean'}<label class="check"><input type="checkbox" checked={draft[key]===true} onchange={e=>set(key,e.currentTarget.checked)}/>{$renderText(label)}</label>
+ {:else}<label>{$renderText(label)}<select value="unknown" onchange={e=>set(key,e.currentTarget.value==='true')}><option disabled value="unknown">{$t("devicepreferences.unknownPreserved_50f93")} {JSON.stringify(draft[key])}</option><option value="false">{$t("devicepreferences.no_816c5")}</option><option value="true">{$t("devicepreferences.yes_5397e")}</option></select></label>{/if}{/each}
+ </fieldset>
+ <div class="firmware-links"><a href="#recovery">{$t("devicepreferences.installInRecovery")} →</a><details><summary>{$t("devicepreferences.howUpdateChecksWork")}</summary><p>{$t("devicepreferences.updateCheckHelp")}</p></details></div>
  </section></div>
  </form>
  <p>{$t("devicepreferences.reloadReplacesUnsavedPreferenceEditsNavigationAndReportedState_26dcb")}</p>
@@ -67,4 +74,5 @@ Third-party material retains its own terms.
 <style>
  .preferences{margin:32px 0 0;padding-top:24px;border-top:1px solid var(--sr-line)}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:20px}h2{font-size:20px;margin:0}h3{font-size:17px;margin:0 0 16px}p{font-size:13px;line-height:1.6;color:var(--sr-muted)}p.error{color:var(--sr-error)}.preferences-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;max-width:1120px}.preference-group{min-width:0}fieldset{border:0;padding:0;margin:0;min-width:0}label{display:block;font-size:14px;margin:12px 0}select{display:block;min-width:0;width:100%;min-height:44px;background:var(--sr-input);color:var(--sr-ink);border:1px solid var(--sr-control-line);border-radius:var(--sr-radius);padding:8px;font-size:16px;margin-top:6px}.check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:20px;height:20px}a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}details{margin-top:20px}summary{min-height:44px;padding:12px 0;cursor:pointer;font-size:14px}
  @media(max-width:800px){.preferences-grid{grid-template-columns:1fr;gap:24px}.section-heading{align-items:flex-start;flex-direction:column;gap:12px}}
+ .firmware-group{grid-column:1/-1;padding-top:20px;border-top:1px solid var(--sr-line)}.firmware-group fieldset{display:flex;flex-wrap:wrap;gap:0 32px}.firmware-group .check{margin:4px 0}.firmware-links{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 32px}.firmware-links details{margin-top:0;max-width:75ch}.firmware-links summary{color:var(--sr-muted);font-size:13px}
 </style>

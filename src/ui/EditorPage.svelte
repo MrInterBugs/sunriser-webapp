@@ -75,7 +75,7 @@ Third-party material retains its own terms.
   .editor-page :global(.field-grid > h2) { margin:12px 0 0; padding-bottom:8px; border-bottom:1px solid var(--sr-line); }
   .editor-page :global(input[inputmode=numeric]),.editor-page :global(input[inputmode=decimal]) { font-variant-numeric:tabular-nums; }
   @media(max-width:760px) {
-    .editor-page :global(:is(input,select,button)) { scroll-margin-block:220px 48px; }
+    .editor-page :global(:is(input,select,button)) { scroll-margin-block:220px calc(var(--sr-chrome-bottom,72px) + 16px); }
     .editor-page :global(.heading) { flex-direction:row; flex-wrap:wrap; align-items:center; }
     .editor-page :global(.heading > div) { flex:1 1 220px; }
     .editor-page :global(.heading > button) { flex:0 1 auto; max-width:100%; }

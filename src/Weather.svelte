@@ -365,7 +365,7 @@ Third-party material retains its own terms.
 <style>
  .weather-reload { display:block; margin:20px 0 0; } .weather-reload p { margin-top:12px; } .weather-reload>button { flex-shrink:0; } .weather-reload p { margin:0; }
  .weather-workspace { display:grid; grid-template-columns:200px minmax(0,1fr); gap:24px 32px; align-items:start; }
- .weather-profiles { grid-row:span 2; border-right:1px solid var(--sr-line); padding-right:24px; position:sticky; top:100px; }
+ .weather-profiles { grid-row:span 2; border-right:1px solid var(--sr-line); padding-right:24px; position:sticky; top:calc(100px + var(--sr-sticky-offset,0px)); }
  .weather-profiles .form-actions { display:grid; } .weather-profiles h2 { font-size:16px; }
  .profile-editor { min-width:0; } .profile-name { max-width:640px; } .profile-name label { margin-top:0; }
  .profile-editor .effect-editor { margin-top:0; padding-top:12px; }

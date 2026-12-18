@@ -150,7 +150,8 @@
       "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
       "draft": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
       "start": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "minimum-": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
+      "minimum-": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "idle": "Internal state codes; displayed labels use translation messages."
     },
     "Recovery.svelte": {
       "standard": "Operation identifiers, count-unit selectors, HTTP protocol tokens and download filenames.",
@@ -200,7 +201,10 @@
       "min": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
       "max": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
       "sensor-": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
+      "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "none": "Internal state codes; displayed labels use translation messages.",
+      "long": "Intl month-name style option; the month names come from Intl in the selected language.",
+      "short": "Intl month-name style option; the month names come from Intl in the selected language."
     },
     "SystemSettings.svelte": {
       "useip4": "Internal routes and exact controller configuration keys.",
@@ -409,7 +413,9 @@
       "help": "Route identifiers; displayed navigation names use messages.",
       "en": "Language code or ARIA current-page token.",
       "de": "Language code or ARIA current-page token.",
-      "page": "Language code or ARIA current-page token."
+      "page": "Language code or ARIA current-page token.",
+      "--sr-chrome-bottom": "CSS colour or property values passed to styles, never displayed as text.",
+      "px": "CSS colour or property values passed to styles, never displayed as text."
     },
     "ui/AquariumPhotograph.svelte": {
       "desktop": "Local asset URLs and internal photo loading identifiers.",
@@ -459,11 +465,6 @@
     "ui/StateBadge.svelte": {
       "neutral": "Internal visual style identifier."
     },
-    "ui/TimePreview.svelte": {
-      "active": "Internal state codes and style tones; displayed labels use translation messages.",
-      "error": "Internal state codes and style tones; displayed labels use translation messages.",
-      "neutral": "Internal state codes and style tones; displayed labels use translation messages."
-    },
     "weather-runtime.ts": {
       "min": "Controller runtime field names, formatter selectors and minute unit.",
       "cloudticks": "Controller runtime field names, formatter selectors and minute unit.",
@@ -497,6 +498,27 @@
       "moon": "Internal effect identifiers, catalogue fields and language code.",
       "name": "Internal effect identifiers, catalogue fields and language code.",
       "deleted": "Internal effect identifiers, catalogue fields and language code."
+    },
+    "ui/TimePreview.svelte": {
+      "idle": "Internal state codes; displayed labels use translation messages.",
+      "var(--sr-accent)": "CSS colour or property values passed to styles, never displayed as text.",
+      "preview-": "SVG gradient id prefix, never displayed."
+    },
+    "ui/DayCycle.svelte": {
+      "var(--lv-accent)": "CSS colour or property values passed to styles, never displayed as text.",
+      "day-cycle-": "SVG gradient id prefix, never displayed."
+    },
+    "ui/OverviewLighting.svelte": {
+      "var(--lv-accent)": "CSS colour or property values passed to styles, never displayed as text."
+    },
+    "ui/OverrideBar.svelte": {
+      "preview": "Internal state codes; displayed labels use translation messages.",
+      "timelapse": "Internal state codes; displayed labels use translation messages.",
+      "service": "Internal state codes; displayed labels use translation messages."
+    },
+    "ui/WeekOverview.svelte": {
+      "var(--sr-accent)": "CSS colour or property values passed to styles, never displayed as text.",
+      "transparent": "CSS colour or property values passed to styles, never displayed as text."
     }
   },
   "files": {

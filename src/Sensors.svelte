@@ -18,6 +18,9 @@ import {type UiText, MessageError, errorText} from './messages.js';
   import ChannelIdentity from './ui/ChannelIdentity.svelte';
   import {savedChannels,channelDisplay,listedChannels,showUnusedChannels} from './channels';
   import UnusedChannels from './ui/UnusedChannels.svelte';
+  import {openViewport} from './ui/chrome';
+  import RangeGauge from './ui/RangeGauge.svelte';
+  import {temperatureConfig,rangeState,monthOf} from './temperatures';
   import EditorPage from './ui/EditorPage.svelte';
   import DraftBar from './ui/DraftBar.svelte';
   import StateBadge from './ui/StateBadge.svelte';
@@ -256,16 +259,13 @@ import {type UiText, MessageError, errorText} from './messages.js';
     }
     responseJump='';
   }
-  // Keep focused inputs above the mobile dock and below the sticky draft bar.
+  // Keep focused inputs clear of the app chrome (dock, override bar, note) and below the sticky draft bar.
   // This is the same visible-viewport boundary used by the schedule editor.
   function revealControl(target:EventTarget|null){
     if(!(target instanceof HTMLElement)||!target.matches('input,select,button'))return;
     cancelAnimationFrame(revealFrame);revealFrame=requestAnimationFrame(()=>{
       if(!active||document.activeElement!==target)return;
-      const viewport=window.visualViewport;
-      let top=(viewport?.offsetTop??0)+12,bottom=(viewport?.offsetTop??0)+(viewport?.height??innerHeight)-12;
-      const dock=document.querySelector<HTMLElement>('.mobile-dock');
-      if(dock?.getClientRects().length)bottom=Math.min(bottom,dock.getBoundingClientRect().top-8);
+      let {top,bottom}=openViewport();
       const bar=target.closest('form')?.querySelector<HTMLElement>('.draft-bar');
       if(bar&&getComputedStyle(bar).position==='sticky'&&bar.getBoundingClientRect().top<=top)top=Math.max(top,bar.getBoundingClientRect().bottom+8);
       const rect=target.getBoundingClientRect();
@@ -273,6 +273,11 @@ import {type UiText, MessageError, errorText} from './messages.js';
     });
   }
   onDestroy(()=>cancelAnimationFrame(revealFrame));
+  // The selected sensor's reading against its saved limits (the same range rule as the header).
+  const limits=$derived($temperatureConfig.sensors.find(x=>x.rom===selected));
+  const rangeNow=$derived(limits&&reading?.device===1?rangeState(limits,reading.value,monthOf(snapshot.localtime)):'none');
+  const celsius=(tenths:number)=>`${numberText(tenths/10,$language,1)} °C`;
+  const monthName=(n:number,style:'short'|'long')=>new Date(Date.UTC(2026,n-1,1)).toLocaleString($language,{month:style,timeZone:'UTC'});
 </script>
 {#if active}
 <EditorPage>
@@ -284,6 +289,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
   {#if !ids.length}<div class="empty-state"><h2>{$t("sensors.noSensorsYet_472a1")}</h2><p>{$t("sensors.noSensorsReportedOrConfigured_3405f")}</p><p>{$t("sensors.discoveredProbesAppearAfterTheDeviceScansItsBus_17340")}</p></div>{:else}
    <div class="sensor-readback readback"><div><label for="sensor-choice">{$t("sensors.sensor_9101f")}</label><select id="sensor-choice" bind:value={selected} disabled={busy}>{#each ids as id}<option value={id}>{catalogue[id]?.name??$t("sensors.unregistered_eca5e")} · {id}</option>{/each}</select>
    <details class="sensor-identity"><summary>{$t("sensors.sensorIdentity_1c22e")}</summary><p>{catalogue[selected]?.name ?? $t("sensors.unregisteredSensor_3adba")} {$t("sensors.rom_1ea25")} <code>{selected}</code></p></details></div><div><p>{$t("lightingdashboard.deviceReadback_207fa")}</p><StateBadge tone={stale?'draft':reading?'active':'error'}>{stale?$t("sensors.readingMayBeStale_ed95d"):reading?$t("sensors.probeConnected_f8cf4"):$t("sensors.probeDisconnected_b8bfe")}</StateBadge><p class="reading-value" class:reading-status={!reading || (editor && !editor.supported) || reading.device !== 1} data-testid="sensor-reading">{reading ? editor&&!editor.supported?$t("sensors.v0RawUnsupportedConfiguration_7d607",{v0: reading.value}):(reading.device===1?numberText(reading.value/10,$language,Number.isInteger(reading.value/10)?0:1)+' °C':$t('sensors.unsupportedReading',{v0:reading.value,v1:reading.device})) : $t("sensors.disconnected_771e0")}</p>
+   {#if reading?.device===1&&limits&&(limits.min!==undefined||limits.max!==undefined)}<div class="range-view"><RangeGauge value={reading.value} min={limits.min} max={limits.max} wide height={6}/><div class="range-labels"><span>{limits.min!==undefined?celsius(limits.min):''}</span><span class:out={rangeNow==='high'||rangeNow==='low'}>{rangeNow==='high'?$t('sensors.rangeAbove',{v0:celsius(reading.value-limits.max!)}):rangeNow==='low'?$t('sensors.rangeBelow',{v0:celsius(limits.min!-reading.value)}):rangeNow==='ok'?$t('sensors.rangeWithin'):$t('sensors.rangeOff')}</span><span>{limits.max!==undefined?celsius(limits.max):''}</span></div></div>{/if}
    <p>{reading?stale?$t("sensors.lastReportedReadingStale_97cbe"):$t("sensors.currentlyReportedByDevice_ca2bf"):$t("sensors.missingFromTheLastDeviceScanSavedConfigurationIs_acff1")}</p></div></div>
    {#if catalogue[selected]}
     <div class="sensor-remove-action"><button id="sensor-remove" type="button" class="secondary remove-sensor" onclick={prepareRemoval} disabled={busy||removing||removalUncertain||!configurationReconciled}>{$t("sensors.removeSaved")}</button></div>
@@ -308,7 +314,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
    </div><div><label for="sensor-min">{$t("sensors.minimumC_82d4f")}</label><label class="check"><input type="checkbox" id="sensor-limit-min" bind:checked={editor.draft.limitMin} />{$t("sensors.limitMinimum")}</label><input id="sensor-min" disabled={!editor.draft.limitMin} inputmode="decimal" bind:value={()=>decimalDraft(editor.draft.desiredmin,$language),v=>editor.draft.desiredmin=canonicalDecimal(v,$language)} aria-invalid={editor.draft.limitMin && (tenths(editor.draft.desiredmin) === undefined || tenths(editor.draft.desiredmin)! < editor.min || (editor.draft.limitMax && tenths(editor.draft.desiredmin)! > tenths(editor.draft.desiredmax)!))} />{#if !editor.draft.limitMin}<p>{$t("sensors.noMinimumLimit")}</p>{/if}
    </div><div><label for="sensor-max">{$t("sensors.maximumC_83e2c")}</label><label class="check"><input type="checkbox" id="sensor-limit-max" bind:checked={editor.draft.limitMax} />{$t("sensors.limitMaximum")}</label><input id="sensor-max" disabled={!editor.draft.limitMax} inputmode="decimal" bind:value={()=>decimalDraft(editor.draft.desiredmax,$language),v=>editor.draft.desiredmax=canonicalDecimal(v,$language)} aria-invalid={editor.draft.limitMax && (tenths(editor.draft.desiredmax) === undefined || tenths(editor.draft.desiredmax)! > editor.max || (editor.draft.limitMin && tenths(editor.draft.desiredmax)! < tenths(editor.draft.desiredmin)!))} />{#if !editor.draft.limitMax}<p>{$t("sensors.noMaximumLimit")}</p>{/if}
    </div></div><p>{$t("sensors.storedBounds_31ede")} {numberText(editor.min/10,$language,Number.isInteger(editor.min/10)?0:1)}–{numberText(editor.max/10,$language,Number.isInteger(editor.max/10)?0:1)}{$t("sensors.cMinimumMustNotExceedMaximumThresholdsAreInclusive_bf7b0")}</p>
-   <details class="months-editor" open><summary>{$t("sensors.activeMonthsNoneSelectedMeansAll_28793")}</summary><fieldset><legend class="visually-hidden">{$t("sensors.activeMonthsNoneSelectedMeansAll_622b6")}</legend><div class="sensor-months">{#each Array.from({length:12},(_,i)=>i+1) as n}<label class="check"><input type="checkbox" checked={editor.draft.months.includes(n)} onchange={e=>month(n,e.currentTarget.checked)} />{$t("sensors.month_082bc")} {n}</label>{/each}</div></fieldset></details>
+   <details class="months-editor" open><summary>{$t("sensors.activeMonthsNoneSelectedMeansAll_28793")}</summary><fieldset><legend class="visually-hidden">{$t("sensors.activeMonthsNoneSelectedMeansAll_622b6")}</legend><div class="sensor-months">{#each Array.from({length:12},(_,i)=>i+1) as n}<label class="month"><input type="checkbox" aria-label={monthName(n,'long')} checked={editor.draft.months.includes(n)} onchange={e=>month(n,e.currentTarget.checked)} /><span aria-hidden="true">{monthName(n,'short')}</span></label>{/each}</div></fieldset></details>
    <div class="assignments-heading"><div><h2>{$t("sensors.channelAssignments_433f0")}</h2><p>{$t("sensors.responsesAtTheInclusiveMinimumAndMaximumThresholdsEdits_153dd")}</p></div><div class="channel-jump"><label for="sensor-response-jump">{$t("sensors.jumpToChannelResponse_a9e18")}</label><div class="jump-controls"><select id="sensor-response-jump" bind:value={responseJump} disabled={busy}><option value="">{$t("sensors.chooseChannel_60b53")}</option>{#each listed as n}{@const i=n-1}{@const channel=channels[i]}<option value={String(i+1)}>{channelDisplay(i+1,$savedChannels[i],$configurationState.revision===0?channel.name:'',$language)}</option>{/each}</select><button type="button" class="secondary" aria-label={$t("sensors.goToChannelResponse_797c1")} disabled={busy||!responseJump} onclick={()=>jumpChannel(responseJump)}>{$t("sensors.go_2e0b4")}</button></div></div></div>
    <p class="response-help">{$t("sensors.relative0200Absolute0100BinaryOffOn_becf4")}</p><div class="service-fields sensor-responses">{#each listed as n}{@const i=n-1}{@const channel=channels[i]}<fieldset id={`sensor-channel-${i+1}`} class="sensor-response" tabindex="-1"><legend><ChannelIdentity number={i+1} fallback={channel.name}/></legend>
     {#if channel.manager===0}<p>{$t("sensors.plannerInactiveSensorAssignmentsWillNotControlThisOutput_55dc3")}</p>{/if}
@@ -348,7 +354,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
  @media(max-width:480px){dialog{padding:18px}dialog .form-actions{display:grid;grid-template-columns:minmax(0,1fr)}}
 
  .sensor-workspace { display:grid; grid-template-columns:280px minmax(0,1fr); gap:32px; align-items:start; }
- .sensor-monitor { position:sticky; top:20px; min-width:0; } .sensor-readback { display:flex; flex-direction:column-reverse; gap:16px; align-items:stretch; }
+ .sensor-monitor { position:sticky; top:calc(20px + var(--sr-sticky-offset,0px)); min-width:0; } .sensor-readback { display:flex; flex-direction:column-reverse; gap:16px; align-items:stretch; }
  .sensor-readback>div:first-child { border-top:1px solid var(--sr-line); padding-top:12px; }
  .sensor-configuration { min-width:0; }
  .sensor-readback :global(.reading-value) { margin:4px 0; } .sensor-readback p { margin:6px 0; }
@@ -366,4 +372,13 @@ import {type UiText, MessageError, errorText} from './messages.js';
  .months-editor { border-block:1px solid var(--sr-line); margin-top:16px; padding:8px 0; }
  @media(max-width:1150px) { .sensor-workspace { grid-template-columns:240px minmax(0,1fr); gap:24px; } .sensor-configuration .service-fields { grid-template-columns:1fr; } }
  @media(max-width:800px) { .sensor-workspace { grid-template-columns:1fr; gap:8px; } .sensor-monitor { position:static; } .sensor-readback { gap:12px; } .sensor-thresholds { padding:12px; } .threshold-pair{grid-template-columns:minmax(0,1fr);gap:8px}.threshold-pair>div { display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,1.4fr);gap:8px;align-items:center;padding:8px; } .threshold-pair .response-enable{border:0;padding:0;gap:8px}.response-value-row{flex-wrap:nowrap;gap:4px}.response-value{flex-basis:60px;min-width:60px}.response-value-row>.check{gap:6px}.assignments-heading{grid-template-columns:minmax(0,1fr);gap:4px}.channel-jump{max-width:none} }
+ .range-view{margin:8px 0 4px}.range-labels{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;color:var(--sr-muted)}.range-labels .out{color:var(--sr-error);font-weight:650}
+ /* Month toggles: native checkboxes with the look of the app's secondary buttons. */
+ .months-editor .sensor-months{display:flex;flex-wrap:wrap;gap:6px}
+ .month{position:relative;display:inline-flex;margin:0}
+ .month input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+ .month span{display:inline-flex;align-items:center;justify-content:center;min-width:56px;min-height:44px;padding:0 10px;border:1px solid var(--sr-control-line);border-radius:var(--sr-radius);background:var(--sr-surface);color:var(--sr-muted);font-size:13px;font-weight:600}
+ .month input:checked+span{background:var(--sr-accent);border-color:var(--sr-accent);color:var(--sr-action-ink)}
+ .month input:hover+span{border-color:var(--sr-ink)}
+ .month input:focus-visible+span{outline:3px solid var(--sr-focus);outline-offset:2px}
 </style>

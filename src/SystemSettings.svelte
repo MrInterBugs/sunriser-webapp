@@ -401,7 +401,7 @@ import {type UiText, errorText} from './messages.js';
  .system-page .system-editor { min-width:0; grid-column:1; }
  .system-page section.clock-command { grid-column:2; grid-row:1; background:var(--sr-surface); border-left:2px solid var(--sr-accent); padding:24px; border-radius:var(--sr-radius); }
  .configuration-readback { grid-column:1; min-width:0; }
- .system-page section.network-recovery { grid-column:2; grid-row:1/3; position:sticky; top:20px; }
+ .system-page section.network-recovery { grid-column:2; grid-row:1/3; position:sticky; top:calc(20px + var(--sr-sticky-offset,0px)); }
  .network-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start; }
  .system-page .network-group { padding:20px; border:1px solid var(--sr-line); border-radius:var(--sr-radius); background:var(--sr-surface); margin:12px 0; }
  .network-group>legend { font-size:17px; padding:0 8px; margin:0; }

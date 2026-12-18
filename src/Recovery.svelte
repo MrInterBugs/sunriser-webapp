@@ -37,7 +37,9 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     perform,
     onread,
     onconfigurationchange,
+    firmwareNew = false,
   }: {
+    firmwareNew?: boolean;
     active: boolean;
     busy: boolean;
     firmware: Firmware;
@@ -271,6 +273,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
   <div class="heading"><div><h1 id="recovery-title">{$t("help.recovery_ea924")}</h1><p>{$t("recovery.backUpRestoreAndVerifyYourDevice_e0ecc")}</p></div>    <button class="secondary" onclick={verify} disabled={busy || selecting}
       >{$t("recovery.checkDeviceReadback_bdde8")}</button
     ></div>
+  {#if firmwareNew}<p class="firmware-available" role="note" aria-label={$t('firmwarenotice.label')}><strong>{$t('firmwarenotice.label')}</strong> {$t('firmwarenotice.text')}</p>{/if}
   <section class="panel readback recovery-status" aria-labelledby="recovery-title">
     <StateBadge tone={busy||selecting?'draft':'neutral'}>{selecting?$t("recovery.checkingLocalFile_7ff31"):busy?$t("app.operationPending_c929e"):$t("recovery.recoveryStatus_8cbaf")}</StateBadge>
     <p>
@@ -468,4 +471,5 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
   .recovery-confirm::backdrop {
     background: #0009;
   }
+  .firmware-available { margin:0 0 16px; padding:10px 14px; border-left:2px solid var(--sr-accent); background:var(--sr-surface); border-radius:var(--sr-radius); font-size:13px; line-height:1.6; color:var(--sr-ink); }
 </style>

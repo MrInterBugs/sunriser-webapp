@@ -15,6 +15,7 @@ import {type Message, type UiText, errorText} from './messages.js';
  const configurationReconciled=$derived(!$configurationState.recovery&&snapshotRevision===$configurationState.revision);
   import DayCycle from "./ui/DayCycle.svelte";
   import WeekOverview from "./ui/WeekOverview.svelte";
+  import { openViewport } from "./ui/chrome";
   import ChannelIdentity from './ui/ChannelIdentity.svelte';
   import {savedChannels,channelDisplay,listedChannels,showUnusedChannels} from './channels';
   import UnusedChannels from './ui/UnusedChannels.svelte';
@@ -46,8 +47,10 @@ import {type Message, type UiText, errorText} from './messages.js';
     busy,
     firmware,
     perform,
-    onedit,ondraftview,
+    onedit,ondraftview,today,nowMinute,
   }: {
+    today?: number;
+    nowMinute?: number;
     ondraftview?:(dirty:boolean)=>void;
     active: boolean;
     busy: boolean;
@@ -91,11 +94,7 @@ import {type Message, type UiText, errorText} from './messages.js';
       if (region.top < list.top + 4) pointsElement.scrollTop += region.top - list.top - 4;
       else if (region.bottom > list.bottom - 4) pointsElement.scrollTop += region.bottom - list.bottom + 4;
       rect = target.getBoundingClientRect();
-      const viewport = window.visualViewport;
-      let top = (viewport?.offsetTop ?? 0) + 12;
-      let bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight) - 12;
-      const dock = document.querySelector<HTMLElement>('.mobile-dock');
-      if (dock?.getClientRects().length) bottom = Math.min(bottom, dock.getBoundingClientRect().top - 8);
+      let { top, bottom } = openViewport();
       const bar = pointsElement.closest('form')?.querySelector<HTMLElement>('.save-bar');
       if (bar && getComputedStyle(bar).position === 'sticky' && bar.getBoundingClientRect().top <= top)
         top = Math.max(top, bar.getBoundingClientRect().bottom + 8);
@@ -332,11 +331,7 @@ import {type Message, type UiText, errorText} from './messages.js';
         <div class="validation" data-testid="schedule-validation" aria-live="polite">{#if errors.length}<p>{$t("schedules.correctTheseValuesBeforeSaving_75395")}</p><ul>{#each errors as error}<li>{$renderText(error)}</li>{/each}</ul>{/if}</div>
         {#if view === 'week'}
           <section class="weekly-section">
-            <div class="section-title"><h2>{$t("schedules.weeklyAssignments_539c2")}</h2><span>{channelDisplay(channel,$savedChannels[channel-1],'',$language)} {$t("schedules.7DaysFallback_4af28")}</span></div>
-            <WeekOverview week={book.channels[channel-1].week} programs={book.programs} dayNames={days} channelLabel={channelDisplay(channel,$savedChannels[channel-1],"",$language)}/>
-            <p data-testid="week-help">{$t("schedules.eachWeekdayUsesItsSelectedProgramUseDefaultUses_02028")}</p>
-            <div class="week-grid">{#each days as day,i}<label class:fallback={i===7}>{$renderText(day)}<select bind:value={book.channels[channel-1].week[i]}><option value={0}>{i===7?$t("schedules.noDefaultProgram_3401e"):$t("schedules.useDefault_906d2")}</option>{#each book.programs as p}<option value={p.id}>#{p.id} {p.name}</option>{/each}{#if book.channels[channel-1].week[i]!==0&&!book.programs.some(p=>p.id===book!.channels[channel-1].week[i])}<option value={book.channels[channel-1].week[i]}>{$t("schedules.unknownProgram_4e9d0")}{book.channels[channel-1].week[i]}</option>{/if}</select></label>{/each}</div>
-            <p class="mode-help">{$t("schedules.dailyOrWeeklyModeActivatesThatPlanAfterSave_fef2c")}</p>
+            <WeekOverview week={book.channels[channel-1].week} programs={book.programs} dayNames={days} channelLabel={channelDisplay(channel,$savedChannels[channel-1],"",$language)} {today} {nowMinute} help={$t("schedules.eachWeekdayUsesItsSelectedProgramUseDefaultUses_02028")} modeHelp={$t("schedules.dailyOrWeeklyModeActivatesThatPlanAfterSave_fef2c")}/>
           </section>
         {:else if curve}
           <section class="curve-section">
@@ -384,7 +379,7 @@ import {type Message, type UiText, errorText} from './messages.js';
 
 <style>
   .schedule-workspace { display:grid; grid-template-columns:148px minmax(0,1fr); gap:28px; align-items:start; }
-  .channel-roster { position:sticky; top:20px; border-right:1px solid var(--sr-line); padding-right:16px; }
+  .channel-roster { position:sticky; top:calc(20px + var(--sr-sticky-offset,0px)); border-right:1px solid var(--sr-line); padding-right:16px; }
   .channel-roster h2 { font-size:14px; margin-bottom:16px; }
   .channel-roster button { display:flex; flex-direction:column; text-align:left; width:100%; gap:4px; min-height:60px; border:0; border-left:3px solid transparent; border-radius:4px; padding:10px; background:transparent; color:var(--sr-ink); font-size:13px; }
   .channel-roster button span { font-size:12px; color:var(--sr-muted); font-weight:400; }
@@ -403,7 +398,7 @@ import {type Message, type UiText, errorText} from './messages.js';
   .reload { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0; }
   small { font-size:12px; color:var(--sr-muted); }
   .editor { border:0; padding:0; margin:0; min-width:0; }
-  .save-bar { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border:0; background:var(--sr-canvas); }
+  .save-bar { position:sticky; top:var(--sr-sticky-offset,0px); z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border:0; background:var(--sr-canvas); }
   .save-bar p { font-size:12px; margin-top:4px; }
   .selectors { display:grid; grid-template-columns:minmax(160px,240px) minmax(160px,240px); gap:16px; margin:12px 0; }
   .view-switch { display:flex; gap:8px; margin:12px 0 20px; border-bottom:1px solid var(--sr-line); }
@@ -434,7 +429,7 @@ import {type Message, type UiText, errorText} from './messages.js';
   .section-title { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin-bottom:20px; }
   .section-title>span { font-size:12px; color:var(--sr-muted); }
   .curve-layout { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:24px; align-items:start; }
-  .curve-graph { position:sticky; top:112px; min-width:0; padding-top:12px; }
+  .curve-graph { position:sticky; top:calc(112px + var(--sr-sticky-offset,0px)); min-width:0; padding-top:12px; }
   .curve-editor { min-width:0; border-left:1px solid var(--sr-line); padding-left:16px; }
   .points-heading { display:flex; align-items:baseline; gap:12px; justify-content:space-between; flex-wrap:wrap; margin:0 0 4px; padding-top:0; }
   .points-heading p { font-size:12px; margin:0; }
@@ -457,8 +452,6 @@ import {type Message, type UiText, errorText} from './messages.js';
   .targets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px 12px; margin:16px 0; }
   .targets label { display:flex; align-items:center; gap:10px; min-height:44px; color:var(--sr-ink); cursor:pointer; }
   .targets input { width:18px; height:18px; min-height:0; margin:0; accent-color:var(--sr-teal); flex-shrink:0; }
-  .week-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px 24px; margin-top:24px; }
-  .fallback { border-top:1px solid var(--sr-line); padding-top:16px; grid-column:1/-1; }
   .empty-programs,.unavailable { padding:32px 24px; background:var(--sr-surface); border:1px solid var(--sr-line); border-radius:var(--sr-radius); }
   .schedules :global(input),.schedules :global(select),.schedules :global(button) { scroll-margin-top:120px; }
   .roster-fallback { display:none; }
@@ -483,7 +476,6 @@ import {type Message, type UiText, errorText} from './messages.js';
     .point :global(button) { padding:10px 4px; font-size:12px; }
     .point input { padding:10px 8px; font-size:16px; }
     .targets { grid-template-columns:1fr 1fr; }
-    .week-grid { grid-template-columns:1fr; }
     .shift-group { grid-template-columns:1fr 1fr; }
     .shift-group label { grid-column:1/-1; }
     .section-title { margin-bottom:20px; }

@@ -6,12 +6,17 @@ Upstream: https://github.com/LEDaquaristik/sunriser
 Frontend adaptation (2026); see LICENSING.md and LICENSE.
 Third-party material retains its own terms.
 -->
+<script lang="ts" module>
+  let instances=0;
+</script>
 <script lang="ts">
  import {type UiText} from '../messages.js';
 
  import {source,t,renderText,language,numberText} from '../i18n';
   import {parseTime,validateCurve,type Point} from '../schedules';
-  let {points,baseline=[],draft=false,label=source("schedules.savedDailyRhythm_48511"),inspectable=true,compact=false,initialMinute=1080}:{points:Point[];baseline?:Point[];draft?:boolean;label?: UiText;inspectable?:boolean;compact?:boolean;initialMinute?:number}=$props();
+  // One channel's saved (or draft) day as a tone lane, in the same visual language as the time
+  // preview: the dashed playhead is a local inspection only and never changes the controller.
+  let {points,baseline=[],draft=false,label=source("schedules.savedDailyRhythm_48511"),inspectable=true,compact=false,initialMinute=1080,nowMinute,color='var(--lv-accent)'}:{points:Point[];baseline?:Point[];draft?:boolean;label?: UiText;inspectable?:boolean;compact?:boolean;initialMinute?:number;nowMinute?:number;color?:string}=$props();
   let inspection=$state(1080);
   let initialised=false;
   $effect(()=>{if(!initialised){inspection=initialMinute;initialised=true;}});
@@ -28,24 +33,56 @@ Third-party material retains its own terms.
   }
   const coordinate=$derived(available?Math.round(level(points,inspection)*10)/10:null);
   let exact=$derived(clock(inspection));
+  const STEPS=240;
+  // One gradient per band (no seams between steps); ids are unique per instance.
+  const uid=`day-cycle-${instances++}`;
+  const toneStops=$derived(Array.from({length:STEPS},(_,i)=>available?0.07+level(points,(i+.5)*6)/100*0.93:0));
+  const savedStops=$derived(draft&&baseline.length?Array.from({length:STEPS},(_,i)=>0.15+level(baseline,(i+.5)*6)/100*0.85):[]);
+  const pct=(m:number)=>`${m/1440*100}%`;
 </script>
 <section class="day-cycle" class:compact aria-label={$renderText(label)}>
-  <div class="ribbon-heading"><strong>{draft?$t("daycycle.draftRhythm_6e200"):$renderText(label)}</strong><span>{draft?$t("daycycle.thinUpperLineSavedBaseline_4f279"):$t("daycycle.toneEncodesProgrammed_cf87a")}</span></div>
-  <div class="strip">
-    <svg aria-hidden="true" viewBox="0 0 1200 140" preserveAspectRatio="none">
-      <path d="M0 14H1200M0 122H1200" />
-      {#each Array.from({length:240},(_,i)=>i) as i}
-        {#if draft&&baseline.length}<rect x={i*5} y="3" width="2.4" height="5" class="saved-band" opacity={level(baseline,(i+.5)*6)/100}/>{/if}
-        <rect x={i*5} y="15" width="2.4" height="106" opacity={available?level(points,(i+.5)*6)/100:0}/>
-      {/each}
+  <div class="ribbon-heading"><strong>{draft?$t("daycycle.draftRhythm_6e200"):$renderText(label)}</strong>{#if draft}<span>{$t("daycycle.thinUpperLineSavedBaseline_4f279")}</span>{/if}</div>
+  <div class="strip" class:inspecting={available&&inspectable} style:--tone={color}>
+    <svg aria-hidden="true" viewBox="0 0 {STEPS} 10" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="{uid}-tone">{#each toneStops as a,i}<stop class="tone" offset={(i+.5)/STEPS} stop-opacity={a}/>{/each}</linearGradient>
+        {#if savedStops.length}<linearGradient id="{uid}-saved">{#each savedStops as a,i}<stop class="saved-band" offset={(i+.5)/STEPS} stop-opacity={a}/>{/each}</linearGradient>{/if}
+      </defs>
+      {#if savedStops.length}<rect x="0" y="0" width={STEPS} height="1.4" fill="url(#{uid}-saved)"/>{/if}
+      <rect x="0" y={savedStops.length?2:0} width={STEPS} height={savedStops.length?8:10} fill="url(#{uid}-tone)"/>
     </svg>
-    {#if available&&inspectable}<span class="lens" style:left={`${inspection/1440*100}%`} aria-hidden="true"><small>{clock(inspection)}</small><i></i></span>{/if}
+    {#if available&&inspectable}
+      {#if nowMinute!==undefined}<span class="now" class:quiet={Math.abs(nowMinute-inspection)<45} style:left={pct(nowMinute)} aria-hidden="true"><small>{$t('preview.now')}</small></span>{/if}
+      <span class="lens" style:left={pct(inspection)} aria-hidden="true"><small>{clock(inspection)}</small></span>
+      <input class="scrub" aria-label={$t("daycycle.inspectDailyScheduleTime_90e05")} aria-valuetext={clock(inspection)} type="range" min="0" max="1439" step="1" bind:value={inspection}/>
+    {/if}
     {#if !available}<div class="empty"><strong>{valid?$t("daycycle.noDailyPoints_68a8d"):$t("daycycle.draftPreviewPaused_2b27e")}</strong><span>{valid?$t("daycycle.noSchedulePercentageIsIllustrated_c1583"):$t("daycycle.correctThePointFieldsToRestoreThisView_aad97")}</span></div>{/if}
   </div>
   <div class="axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
-  {#if inspectable&&available}<div class="inspection"><div><span>{$t("daycycle.inspectingDeviceLocal_22d15")}</span><strong>{clock(inspection)}</strong></div><div class="coordinate"><span>{draft?$t('daycycle.draftCoordinate'):$t('daycycle.savedCoordinate')}</span><strong data-testid="cycle-coordinate">{coordinate===null?'':numberText(coordinate,$language,Number.isInteger(coordinate)?0:1)}<small>%</small></strong></div><div class="inspect-control"><label>{$t("daycycle.inspectTheDay_30d8c")}<input aria-label={$t("daycycle.inspectDailyScheduleTime_90e05")} type="range" min="0" max="1439" step="1" bind:value={inspection}/></label><label><span class="visually-hidden">{$t("daycycle.exactInspectionTime_c0b82")}</span><input aria-label={$t("daycycle.exactInspectionTime_c0b82")} type="time" value={exact} oninput={e=>{const n=parseTime(e.currentTarget.value);if(n!==undefined)inspection=n;}}/></label></div></div>{/if}
-  <p>{$t("daycycle.programmedPercentageCoordinatesRepeatingDeviceLocalDayToneIs_369e2")}</p>
+  {#if inspectable&&available}<div class="inspection"><div><span>{$t("daycycle.inspectingDeviceLocal_22d15")}</span><strong>{clock(inspection)}</strong></div><div class="coordinate"><span>{draft?$t('daycycle.draftCoordinate'):$t('daycycle.savedCoordinate')}</span><strong data-testid="cycle-coordinate">{coordinate===null?'':numberText(coordinate,$language,Number.isInteger(coordinate)?0:1)}<small>%</small></strong></div><label class="exact"><span>{$t("daycycle.exactInspectionTime_c0b82")}</span><input aria-label={$t("daycycle.exactInspectionTime_c0b82")} type="time" value={exact} oninput={e=>{const n=parseTime(e.currentTarget.value);if(n!==undefined)inspection=n;}}/></label></div>{/if}
+  <details class="about"><summary>{$t("daycycle.about")}</summary><p>{$t("daycycle.toneEncodesProgrammed_cf87a")} · {$t("daycycle.programmedPercentageCoordinatesRepeatingDeviceLocalDayToneIs_369e2")}</p></details>
 </section>
 <style>
-.day-cycle{padding:18px 24px 15px;background:var(--lv-surface);border:1px solid var(--lv-frame);color:var(--lv-ink)}.ribbon-heading{display:flex;justify-content:space-between;gap:15px;font-size:12px;color:var(--lv-muted);margin-bottom:24px}.ribbon-heading strong{font-weight:500}.strip{position:relative;height:64px;background:var(--lv-strip)}.strip svg{width:100%;height:100%;display:block}.strip path{stroke:var(--lv-cycle-line);stroke-width:2;fill:none}.strip rect{fill:var(--lv-accent)}.strip .saved-band{fill:var(--lv-active)}.axis{display:flex;justify-content:space-between;margin-top:9px;font:11px var(--sr-mono);color:var(--lv-muted)}.lens{position:absolute;top:-8px;bottom:-8px;width:1px;background:var(--lv-accent)}.lens small{position:absolute;bottom:calc(100% + 2px);left:0;transform:translateX(-50%);font:10px var(--sr-mono);padding:2px 5px;border:1px solid var(--lv-lens-line);background:var(--lv-surface)}.lens i{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:28px;height:28px;border:1px solid var(--lv-accent);border-radius:50%;background:var(--lv-lens-bg)}.lens i::after{content:'';position:absolute;left:-6px;right:-6px;top:50%;border-top:1px solid var(--lv-accent)}.inspection{display:grid;grid-template-columns:160px 1fr minmax(230px,340px);gap:24px;align-items:center;padding-top:20px;margin-top:14px;border-top:1px solid var(--lv-cycle-line)}.inspection>div>span{display:block;font-size:11px;color:var(--lv-muted)}.inspection strong{font:27px var(--sr-mono)}.inspection .coordinate{padding-left:24px;border-left:1px solid var(--lv-coordinate-line)}.coordinate strong{color:var(--lv-accent);font-size:32px}.coordinate small{font:16px var(--sr-font);margin-left:6px}.inspect-control{display:flex;align-items:center;gap:16px}.inspect-control label{font-size:11px;color:var(--lv-muted);min-width:0;margin:0}.inspect-control label:first-child{flex:1}.inspect-control input[type=range]{min-height:36px;margin:0;padding:0;width:100%;accent-color:var(--lv-accent)}.inspect-control input[type=time]{font:13px var(--sr-mono);padding:8px;color:var(--lv-ink);background:var(--lv-input);border:1px solid var(--lv-control-line);min-height:44px;width:100%}.day-cycle>p{font-size:11px;color:var(--lv-muted);margin:15px 0 0;line-height:1.6}.empty{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;flex-direction:column;font-size:12px;background:var(--lv-input)}.empty span{font-size:11px;color:var(--lv-muted)}.day-cycle.compact{border:0;border-bottom:1px solid var(--lv-line);padding:12px 0;margin-bottom:12px}.day-cycle.compact .strip{height:44px}.day-cycle.compact .ribbon-heading{margin-bottom:10px}.day-cycle.compact>p{margin-top:8px}.compact>p{font-size:11px}@media(max-width:800px){.day-cycle{padding:17px 15px}.ribbon-heading{font-size:11px;gap:10px}.ribbon-heading span{font-size:10px;text-align:right}.inspection{grid-template-columns:1fr 1fr;gap:18px}.inspection strong{font-size:25px}.inspection .coordinate{padding-left:16px}.inspect-control{grid-column:1/-1;border-top:1px solid var(--lv-cycle-line);padding-top:12px}.axis{font-size:10px}.compact{padding:12px 0 18px}.day-cycle>p{font-size:11px}}
+.day-cycle{padding:20px 24px 4px;background:var(--lv-surface);border:1px solid var(--lv-frame);color:var(--lv-ink)}
+.ribbon-heading{display:flex;justify-content:space-between;gap:15px;font-size:12px;color:var(--lv-muted);margin-bottom:30px}.ribbon-heading strong{font-weight:600;color:var(--lv-ink)}
+.strip{position:relative;height:44px;border-radius:var(--sr-radius);background:var(--lv-input)}
+.strip svg{display:block;width:100%;height:100%;border-radius:var(--sr-radius)}
+.strip .tone{stop-color:var(--tone)}.strip .saved-band{stop-color:var(--lv-active)}
+.axis{display:flex;justify-content:space-between;margin-top:10px;font:11px var(--sr-mono);color:var(--lv-muted)}
+.now,.lens{position:absolute;top:-6px;bottom:-6px;width:0;pointer-events:none}
+.now{border-left:1px dotted var(--lv-muted)}.now small{position:absolute;top:-16px;left:0;transform:translateX(-50%);font:600 9px var(--sr-font);letter-spacing:.08em;text-transform:uppercase;color:var(--lv-muted)}.now.quiet small{display:none}
+.lens{z-index:2;border-left:2px dashed var(--lv-ink)}
+.lens small{position:absolute;top:-24px;left:0;transform:translateX(-50%);padding:1px 6px;border:1px dashed var(--lv-ink);border-radius:var(--sr-radius);background:var(--lv-surface);font:600 11px var(--sr-mono);white-space:nowrap}
+.lens::after{content:'';position:absolute;bottom:-7px;left:-7px;width:12px;height:12px;border:2px solid var(--lv-ink);border-radius:50%;background:var(--lv-surface)}
+.scrub{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);margin:0;opacity:0;cursor:ew-resize;z-index:3}
+.strip:has(.scrub:focus-visible){outline:3px solid var(--sr-focus);outline-offset:10px}
+.inspection{display:grid;grid-template-columns:170px 1fr minmax(160px,220px);gap:24px;align-items:end;padding-top:16px;margin-top:16px;border-top:1px solid var(--lv-cycle-line)}
+.inspection>div>span,.exact>span{display:block;margin-bottom:2px;font-size:11px;color:var(--lv-muted)}
+.inspection strong{font:600 30px/1.2 var(--sr-mono);font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.inspection .coordinate{padding-left:24px;border-left:1px solid var(--lv-coordinate-line)}.coordinate strong{color:var(--lv-accent)}.coordinate small{font:16px var(--sr-font);margin-left:6px}
+.exact{margin:0;min-width:0}.exact input{width:100%;min-height:44px;padding:8px;font:13px var(--sr-mono);color:var(--lv-ink);background:var(--lv-input);border:1px solid var(--lv-control-line);border-radius:var(--sr-radius)}
+.about{margin-top:6px}.about summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:12px;color:var(--lv-muted)}.about p{margin:0 0 12px;max-width:90ch;font-size:12px;line-height:1.6;color:var(--lv-muted)}
+.empty{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;flex-direction:column;font-size:12px;border-radius:var(--sr-radius);background:var(--lv-input)}.empty span{font-size:11px;color:var(--lv-muted)}
+.day-cycle.compact{border:0;border-bottom:1px solid var(--lv-line);padding:12px 0 0;margin-bottom:12px}.day-cycle.compact .strip{height:28px}.day-cycle.compact .ribbon-heading{margin-bottom:10px}
+@media(max-width:800px){.day-cycle{padding:17px 15px 4px}.ribbon-heading{font-size:11px;gap:10px}.ribbon-heading span{font-size:10px;text-align:right}.inspection{grid-template-columns:1fr 1fr;gap:16px}.inspection strong{font-size:26px}.inspection .coordinate{padding-left:16px}.exact{grid-column:1/-1}.axis{font-size:10px}.compact{padding:12px 0 0}}
 </style>

@@ -13,16 +13,19 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   import {PWM_RAW_MAX} from "./pwm";
   import {preferredReportedAddress} from './network-address';
   import OverviewLighting from "./ui/OverviewLighting.svelte";
-  import {savedDailyPlans,loadDailyPlan,resetSavedDailyPlans} from "./schedules";
+  import {savedDailyPlans,loadDailyPlan,resetSavedDailyPlans,getSchedules,type ScheduleBook} from "./schedules";
   import {configurationSaves,configurationState,configurationRevision,configurationCurrent,configurationChanged,configurationVerified,configurationReconnected,configurationConnection,rawCommandSent} from './configuration-state';
   import OperatingState from './ui/OperatingState.svelte';
-  import PreviewBanner from './ui/PreviewBanner.svelte';
   import {guardUnload} from './unsaved';
-  import FirmwareNotice from './ui/FirmwareNotice.svelte';
-  import TemperatureStrip from './ui/TemperatureStrip.svelte';
+  import TemperatureReadout from './ui/TemperatureReadout.svelte';
+  import OverrideBar from './ui/OverrideBar.svelte';
   import {temperatureConfig,loadTemperatureConfig,resetTemperatureConfig} from './temperatures';
   import {parseSensorState} from './sensors';
   import {previewStatus} from './preview';
+  // Shared by on-demand pages (chrome: Schedules and Sensors; weekcurve: Schedules and Lighting tools);
+  // kept in the main file so no page needs two files at once.
+  import './ui/chrome';
+  import './weekcurve';
   let overviewChannel=$state(1),scheduleUnsaved=$state(false);
   let labelsPhase=$state<'idle'|'loading'|'ready'|'error'>('idle');
   let hostnameStale=$state(false);
@@ -49,7 +52,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   import AppShell from "./ui/AppShell.svelte";
   import LightingDashboard from "./LightingDashboard.svelte";
   import ActionButton from "./ui/ActionButton.svelte";
-  import { onMount,untrack,tick } from "svelte";
+  import { onMount,onDestroy,untrack,tick } from "svelte";
   import {
     invalidateSavedConfiguration,
     getFirmware,
@@ -211,7 +214,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   // Only a new saved-map publication clears a previous label-load error.
   $effect(()=>{const channels=$savedChannels;if(channels.length===firmware?.pwm_count&&!$configurationState.recovery)untrack(()=>{if(labelsPhase!=='loading')labelsPhase='ready';});});
   function invalidateConfiguration(){
-    invalidateSavedConfiguration();resetSavedDailyPlans();resetTemperatureConfig();savedChannels.set([]);labelsPhase='idle';
+    invalidateSavedConfiguration();resetSavedDailyPlans();resetTemperatureConfig();savedChannels.set([]);labelsPhase='idle';previewPhase='idle';previewBook=undefined;
   }
   // Bounded lazy reads share the existing gate. Failures stay local and require
   // explicit retry; neither labels nor planning add a recurring poll.
@@ -240,6 +243,22 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     if($temperatureConfig.phase==='idle')void loadTemps();
   });
   $effect(()=>{$configurationSaves;untrack(()=>{if($temperatureConfig.phase==='ready')resetTemperatureConfig();});});
+  // The saved plans drawn by the time preview: read once through the shared configuration cache when
+  // Lighting tools opens (same gate, no polling) and again after a configuration save.
+  let previewBook=$state<ScheduleBook>(),previewPhase=$state<'idle'|'loading'|'ready'|'error'>('idle');
+  $effect(()=>{
+    if(!loaded||!firmware||busy||stale||!visible||$configurationState.recovery||route!=='lighting-tools')return;
+    if(previewPhase==='idle')void loadPreviewBook();
+  });
+  $effect(()=>{$configurationSaves;$configurationState.revision;untrack(()=>{if(previewPhase==='ready'||previewPhase==='error'){previewPhase='idle';previewBook=undefined;}});});
+  async function loadPreviewBook(){
+    if(!firmware||!begin())return;
+    previewPhase='loading';
+    try{previewBook=await getSchedules(firmware.pwm_count,false);previewPhase='ready';}
+    catch{previewBook=undefined;previewPhase='error';}finally{end();}
+  }
+  // The controller's own date and time (a time preview warps localtime, never time and utc_offset).
+  const deviceClock=$derived.by(()=>{if(!snapshot||typeof snapshot.time!=='number')return undefined;const local=snapshot.time+(snapshot.utc_offset??0)*60;const day=((local%86400)+86400)%86400;return {weekday:new Date(local*1000).getUTCDay(),minute:Math.floor(day/60)};});
   async function loadTemps(refresh=false){
     if(!snapshot||!begin())return;
     temperatureConfig.set({phase:'loading',sensors:[]});
@@ -249,7 +268,20 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   // Unused channels leave the Overview unless they are currently lit.
   const overviewListed=$derived(firmware?listedChannels($savedChannels,firmware.pwm_count,$showUnusedChannels,n=>Number(snapshot?.pwms[String(n)])>0):[]);
   $effect(()=>{const listed=overviewListed;if(listed.length&&!listed.includes(overviewChannel))untrack(()=>overviewChannel=listed[0]);});
-  const connection = $derived(busy?$t("app.operationPending_c929e"):stale?$t("app.readbackStale_e56ed"):loaded?$t("app.readbackAvailable_465ca"):$t("app.noReadback_429db"));
+  // Routine reads and progress stay in the status region for screen readers but are not shown on
+  // screen; the outcome of something the user did is shown briefly in the activity note.
+  const ROUTINE=new Set(["app.deviceLoaded_eb386","app.stateRefreshed_0e050","app.serviceSettingsLoaded_aa5d1","help.configuredStateReadFromController_988c9","weather.weatherLoaded_9a15a","schedules.schedulesLoaded_bb031","lightingtools.lightingSettingsLoaded_d631a","systemsettings.v0SettingsLoaded_41a17","sensors.sensorConfigurationLoaded_de09a","channelconfiguration.channelConfigurationLoaded_3cfd3","weatherruntime.weatherRuntimeReadFromController_6b4fc","devicepreferences.devicePreferencesLoaded_fa205","diagnostics.diagnosticsReadFromController_0e7c9"]);
+  // Progress messages are announced but never shown as an outcome. A background read that starts
+  // at the same moment (the gate is busy again) must not hide the outcome, so this is by message.
+  const PROGRESS=new Set(["app.loadingDevice_f8d0a","app.refreshingState_66f03","app.sendingCommand_49557","app.loadingServiceSettings_04eec","app.saving_56a22"]);
+  let pendingStatus:UiText="";
+  let noteText=$state<UiText>(""),noteTimer:ReturnType<typeof setTimeout>|undefined;
+  $effect(()=>{const value=status;untrack(()=>{
+    clearTimeout(noteTimer);
+    if(!value||value===pendingStatus||(typeof value!=='string'&&(ROUTINE.has(value.key)||PROGRESS.has(value.key)))){noteText="";return;}
+    noteText=value;noteTimer=setTimeout(()=>noteText="",6000);
+  });});
+  onDestroy(()=>clearTimeout(noteTimer));
   const dirty = $derived(hostname !== persisted);
   const valid = $derived(validHostname(hostname));
 
@@ -261,6 +293,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   ) {
     if (!begin()) return false;
     error = "";
+    pendingStatus = pending;
     status = pending;
     try {
       await task();
@@ -475,14 +508,15 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
 </script>
 
 <svelte:window onhashchange={navigate} />
-<AppShell {route} {busy} {connection} {stale} onlanguage={chooseLanguage}>
-  {#snippet strip()}{#if loaded&&snapshot&&!$configurationState.recovery}<TemperatureStrip {snapshot} {stale} old={performance.now()-readAt>100000}/>{/if}{/snippet}
+<AppShell {route} {busy} onlanguage={chooseLanguage} deviceAlert={loaded&&snapshot?.firmware_new===true}>
+  {#snippet readouts()}{#if loaded&&snapshot&&!$configurationState.recovery}<TemperatureReadout id="temps-panel" {snapshot} {stale} old={performance.now()-readAt>100000}/>{/if}{/snippet}
+  {#snippet mobileReadouts()}{#if loaded&&snapshot&&!$configurationState.recovery}<TemperatureReadout id="temps-panel-phone" {snapshot} {stale} old={performance.now()-readAt>100000}/>{/if}{/snippet}
+  {#snippet override()}{#if loaded&&snapshot}<OverrideBar {snapshot} {readAt} {busy} {route} onend={()=>command({timewarp:0})}/>{/if}{/snippet}
+  {#snippet note()}{#if noteText}{#key noteText}<p class="activity-note" aria-hidden="true"><span class="tick"></span>{$renderText(noteText)}</p>{/key}{/if}{/snippet}
   <main id="main-content" tabindex="-1" aria-busy={busy}>
-    {#if loaded&&snapshot}<FirmwareNotice {snapshot} {route}/>{/if}
-    {#if loaded&&snapshot}<PreviewBanner {snapshot} {readAt} {busy} {route} onend={()=>command({timewarp:0})}/>{/if}
     <div class="feedback" class:stale>
-      <span class="connection-state">{connection}</span>
-      <div class="operation-status">{#if status}<span aria-hidden="true">{$t("app.lastOperation_ab986")}</span>{/if}<p role="status" aria-label={$t("app.lastOperation_961a2")} aria-live="polite">{$renderText(status)}</p></div>
+      {#if loaded&&stale}<span class="connection-state">{$t("app.readbackStale_e56ed")}</span>{/if}
+      <p class="visually-hidden" role="status" aria-label={$t("app.lastOperation_961a2")} aria-live="polite">{$renderText(status)}</p>
       {#if error}<p role="alert">{$renderText(error)}</p>{/if}
       {#if languageFailure}<p role="alert">{$t(languageFailure==='de'?"app.languageDownloadFailedGerman":"app.languageDownloadFailedEnglish")}</p>{/if}
     </div>
@@ -508,7 +542,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
         <EditorPage>
         <div class="heading">
           <div><h1>{$t("app.overview_0efc2")}</h1></div>
-          <div class="overview-heading-actions"><button class="secondary" onclick={() => refresh()} disabled={busy}>{$t("app.refreshState_0a7bf")}</button></div>
+          <div class="overview-heading-actions"><button class="secondary refresh-state" onclick={() => refresh()} disabled={busy}><svg class="refresh-icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9a6 6 0 1 1-1.8-4.3M15 2.5v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="refresh-label">{$t("app.refreshState_0a7bf")}</span></button></div>
         </div>
         <OverviewLighting {firmware} {snapshot} hostname={persisted} {hostnameStale} {stale} {busy} unverified={!!$configurationState.recovery} plan={$savedDailyPlans[overviewChannel]} onretry={()=>readDaily(true)} bind:selected={overviewChannel} channels={overviewListed} unsaved={scheduleUnsaved}/>
         <div class="monitor-workspace living-monitor"><section class="overview-outputs" aria-labelledby="channels-title">
@@ -563,9 +597,9 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     {/if}
     {#if pages.help}{@const Help=pages.help}<Help active={route === 'help'} {busy} {firmware} {snapshot} hostname={persisted} {stale} {perform}/>{/if}
     {#if loaded && firmware && snapshot}
-      {#if pages['lighting-tools']}{@const LightingTools=pages['lighting-tools']}<LightingTools active={route === 'lighting-tools'} {busy} {firmware} {snapshot} {readAt} {previewEnded} {stale} feedback={$renderText(error)} {perform} {command} refresh={()=>refresh()} readback={async()=>{try{await readState();}catch(e){uncertain();throw e;}}} onedit={clearFeedback}/>{/if}
+      {#if pages['lighting-tools']}{@const LightingTools=pages['lighting-tools']}<LightingTools active={route === 'lighting-tools'} {busy} {firmware} {snapshot} {readAt} {previewEnded} {stale} {previewBook} {previewPhase} nowMinute={deviceClock?.minute} feedback={$renderText(error)} {perform} {command} refresh={()=>refresh()} readback={async()=>{try{await readState();}catch(e){uncertain();throw e;}}} onedit={clearFeedback}/>{/if}
       {#if pages.diagnostics}{@const Diagnostics=pages.diagnostics}<Diagnostics active={route === 'diagnostics'} {busy} {firmware} {perform}/>{/if}
-      {#if pages.recovery}{@const Recovery=pages.recovery}<Recovery active={route === 'recovery'} {busy} {firmware} {perform} onconfigurationchange={recoveryChanged} onread={(next:DeviceState, info:Firmware, name:string) => { ++revision; snapshot=next; firmware=info; configurationVerified(); if(hostname===persisted){hostname=name;hostnameRevision=configurationRevision();} persisted=name; hostnameStale=false;stale=false; overviewChannel=Math.min(overviewChannel,info.pwm_count); invalidateConfiguration(); }} />{/if}
+      {#if pages.recovery}{@const Recovery=pages.recovery}<Recovery active={route === 'recovery'} {busy} {firmware} {perform} firmwareNew={snapshot?.firmware_new===true} onconfigurationchange={recoveryChanged} onread={(next:DeviceState, info:Firmware, name:string) => { ++revision; snapshot=next; firmware=info; configurationVerified(); if(hostname===persisted){hostname=name;hostnameRevision=configurationRevision();} persisted=name; hostnameStale=false;stale=false; overviewChannel=Math.min(overviewChannel,info.pwm_count); invalidateConfiguration(); }} />{/if}
       {#if pages.clock}{@const Clock=pages.clock}<Clock feedback={$renderText(error)} active={route === 'clock'} kind="clock" {busy} {firmware} {snapshot} {stale} {perform} {command} refresh={() => refresh()} onedit={clearFeedback} />{/if}
       {#if pages.network}{@const Network=pages.network}<Network feedback={$renderText(error)} active={route === 'network'} kind="network" {busy} {firmware} {snapshot} {stale} {perform} {command} refresh={() => refresh()} onedit={clearFeedback} />{/if}
     {/if}
@@ -586,21 +620,24 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
       }
     }}/>{/if}
     {#if loaded && firmware}<DevicePreferences active={route === 'settings'} {busy} {firmware} feedback={$renderText(error)} {perform} onedit={clearFeedback}/>{/if}
-    {#if loaded && firmware && pages.schedules}{@const Schedules=pages.schedules}<Schedules ondraftview={value=>scheduleUnsaved=value} active={route === 'schedules'} {busy} {firmware} {perform} onedit={clearFeedback} />{/if}
+    {#if loaded && firmware && pages.schedules}{@const Schedules=pages.schedules}<Schedules today={deviceClock?.weekday} nowMinute={deviceClock?.minute} ondraftview={value=>scheduleUnsaved=value} active={route === 'schedules'} {busy} {firmware} {perform} onedit={clearFeedback} />{/if}
   </main>
 </AppShell>
 
 <style>
-  .feedback { min-height:32px; padding:0 0 8px; color:var(--sr-muted); display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; }
-  .connection-state { font-size:13px; font-weight:650; letter-spacing:.25px; }
-  .connection-state::before { content:""; display:inline-block; width:6px; height:6px; background:currentColor; border-radius:50%; margin-right:8px; }
+  /* In-page feedback: a stale readback and errors. Routine success is not shown here any more. */
+  .feedback { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; color:var(--sr-muted); }
+  .feedback:has(.connection-state,[role="alert"]) { padding:0 0 8px; }
+  .connection-state { display:inline-flex; align-items:center; gap:8px; min-height:28px; padding:2px 10px; border:1px solid var(--sr-control-line); border-radius:var(--sr-radius); background:var(--sr-amber-bg); color:var(--sr-amber); font-size:12px; font-weight:650; letter-spacing:.2px; }
+  .connection-state::before { content:""; width:6px; height:6px; background:currentColor; border-radius:50%; }
   .feedback p { margin:0; }
-  @media(max-width:800px) { .feedback .connection-state { display:none; } .feedback { min-height:0; padding:0; } .feedback:has(.operation-status > p:not(:empty)), .feedback:has([role="alert"]) { padding:0 0 8px; } }
-  .operation-status { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; font-size:12px; }
-  .feedback [role="status"]:not(:empty)::before { content:""; color:var(--sr-muted); }
-  .feedback [role="alert"] { flex-basis:100%; }
-  .feedback p { font-size:12px; }
-  .feedback [role="alert"] { padding:14px 16px; border-radius:6px; margin:8px 0 20px; font-size:14px; }
+  .feedback [role="alert"] { flex-basis:100%; padding:14px 16px; border-radius:6px; margin:8px 0 20px; font-size:14px; }
+  /* Brief activity note (fixed, in room the shell reserves; never interactive). */
+  .activity-note { display:flex; align-items:center; gap:8px; width:max-content; max-width:100%; margin:0; padding:8px 14px; border:1px solid var(--sr-line); border-radius:var(--sr-radius); background:var(--sr-surface); color:var(--sr-ink); box-shadow:0 8px 20px #0004; font-size:13px; line-height:1.45; animation:note-fade 6s forwards; }
+  .activity-note .tick { flex:none; width:5px; height:10px; margin:0 3px 3px 1px; border:solid var(--sr-active); border-width:0 2px 2px 0; transform:rotate(45deg); }
+  @keyframes note-fade { 0%,80% { opacity:1; } 100% { opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { .activity-note { animation:none; } }
+  @media(max-width:800px) { .activity-note { width:auto; margin:0 0 6px; box-shadow:0 6px 18px #0005; } }
   .help-connection { padding:12px 0; color:var(--sr-muted); font-size:14px; }
   .connection { padding:48px 0; max-width:520px; }
   .connection h1 { font-size:28px; letter-spacing:-.6px; }
@@ -637,6 +674,9 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
 
 
   .overview-heading-actions{display:flex;align-items:center;gap:20px}
+  .refresh-icon{display:none}
+  /* Phones: the Overview title and its refresh share one row; refresh becomes an icon button (its text stays its name). */
+  @media(max-width:800px){.overview-heading-actions .refresh-state{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0}.refresh-icon{display:block}.refresh-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
   .living-monitor{display:block}.living-monitor .overview-outputs{min-width:0}
   .reconnect-notice{font-size:12px;line-height:1.5;color:var(--sr-muted);margin:8px 0 16px;max-width:95ch}
   .configuration-recovery{border-left:2px solid var(--sr-accent);padding:10px 14px;background:var(--sr-surface);font-size:13px;margin-bottom:12px}.configuration-recovery p{font-size:12px;margin:6px 0}.configuration-recovery a{display:inline-flex;align-items:center;min-height:44px}

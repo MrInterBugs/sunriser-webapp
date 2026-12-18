@@ -434,10 +434,11 @@ nav {
 
 .config-readback { overflow-wrap: anywhere; }
 .field-help { font-size: .85rem; margin-top: .3rem; }
-/* Reserve the persistent mobile navigation in native focus/scroll alignment. */
+/* Reserve the persistent mobile navigation in native focus/scroll alignment. --sr-chrome-bottom
+   (set by AppShell) also covers the phone override bar and the activity note. */
 @media (max-width:800px) {
-  html { scroll-padding-block:16px 88px; }
-  main :is(button,input,select,a,summary) { scroll-margin-bottom:96px; }
+  html { scroll-padding-block:16px calc(var(--sr-chrome-bottom,72px) + 16px); }
+  main :is(button,input,select,a,summary) { scroll-margin-bottom:calc(var(--sr-chrome-bottom,72px) + 24px); }
 }
 
 /* Specific reason a page could not load its saved settings. */

@@ -139,7 +139,7 @@ Third-party material retains its own terms.
   .service-configuration { background:var(--sr-surface); border:1px solid var(--sr-line); border-radius:var(--sr-radius); padding:16px 20px; margin-bottom:12px; }
   .service-workflow { display:grid; grid-template-columns:280px minmax(0,1fr); gap:32px; align-items:start; }
   .service-settings { min-width:0; }
-  .service-command { position:sticky; top:20px; border:1px solid var(--sr-line); border-radius:var(--sr-radius); background:var(--sr-surface); padding:20px; margin-bottom:24px; }
+  .service-command { position:sticky; top:calc(20px + var(--sr-sticky-offset,0px)); border:1px solid var(--sr-line); border-radius:var(--sr-radius); background:var(--sr-surface); padding:20px; margin-bottom:24px; }
   .service-summary { display:flex; flex-direction:column; gap:20px; align-items:flex-start; }
   .service-state { font-size:32px; font-weight:500; color:var(--sr-accent); }
   .actions { display:flex; gap:10px; flex-wrap:wrap; }
