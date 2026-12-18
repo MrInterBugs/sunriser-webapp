@@ -10,8 +10,8 @@ Third-party material retains its own terms.
  import {t,renderText,language} from '../i18n';
   import type { Point } from '../schedules';
   import { parseTime } from '../schedules';
-  let { points, preview, valid, draft = false, selected = -1, disabled=false, onpointchange, onselect }: {
-    points: Point[]; preview: string; valid: boolean; draft?: boolean; selected?:number; disabled?:boolean; onpointchange?:(index:number,point:Point)=>void; onselect?:(index:number)=>void;
+  let { points, preview, valid, draft = false, selected = -1, disabled=false, onpointchange, onselect, oninsert, ondelete }: {
+    points: Point[]; preview: string; valid: boolean; draft?: boolean; selected?:number; disabled?:boolean; onpointchange?:(index:number,point:Point)=>void; onselect?:(index:number)=>void; oninsert?:(minute:number,percent:number)=>void; ondelete?:(index:number)=>void;
   } = $props();
   let plot:HTMLDivElement;
   let drag:{index:number;original:Point;pointer:number}|undefined;
@@ -29,8 +29,14 @@ Third-party material retains its own terms.
     drag={index,original:{...points[index]},pointer:event.pointerId};button.setPointerCapture(event.pointerId);
   }
   function cancel(){if(drag){onpointchange?.(drag.index,drag.original);drag=undefined;}}
+  function insert(event:MouseEvent){
+    if(disabled||!oninsert||(event.target as HTMLElement).closest('.point-handle'))return;
+    const bounds=plot.querySelector('svg')!.getBoundingClientRect();
+    oninsert(Math.max(0,Math.min(1439,Math.round((event.clientX-bounds.left)/bounds.width*1440))),Math.max(0,Math.min(100,Math.round(100-(event.clientY-bounds.top)/bounds.height*100))));
+  }
   function key(event:KeyboardEvent,index:number){
     if(event.key==='Escape'&&drag){event.preventDefault();cancel();return;}
+    if((event.key==='Delete'||event.key==='Backspace')&&ondelete&&!disabled){event.preventDefault();ondelete(index);return;}
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)||disabled)return;
     event.preventDefault();const point=points[index],time=parseTime(point.time);if(time===undefined||point.percent===undefined)return;
     const horizontal=event.key==='ArrowLeft'||event.key==='ArrowRight',direction=event.key==='ArrowLeft'||event.key==='ArrowDown'?-1:1;
@@ -41,7 +47,7 @@ Third-party material retains its own terms.
   <figcaption><span>{$t("schedulepreview.scheduledLevel_13353")} <strong>%</strong></span><span>{draft ? $t("schedulepreview.draftPreview_89f24") : $t("schedulepreview.savedPreview_2e0ae")}</span></figcaption>
   <div class="chart">
     <div class="levels" aria-hidden="true"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
-    <div class="plot" bind:this={plot}>
+    <!-- svelte-ignore a11y_no_static_element_interactions --><div class="plot" bind:this={plot} ondblclick={insert}>
       <svg role="img" aria-label={$t("schedulepreview.schedulePercentagePreview_2ad43")} viewBox="0 0 1440 100" preserveAspectRatio="none">
         <title>{$t("schedulepreview.schedulePercentagesOverOneDeviceLocalDay_a5f66")}</title>
         <path d="M0 0H1440M0 25H1440M0 50H1440M0 75H1440M0 100H1440 M360 0V100 M720 0V100 M1080 0V100" class="grid" vector-effect="non-scaling-stroke" />
@@ -61,6 +67,7 @@ Third-party material retains its own terms.
     <div class="times" aria-hidden="true">{#each ["00:00","06:00","12:00","18:00","24:00"] as time,i}<span style:left={`${i*25}%`}>{time}</span>{/each}</div>
   </div>
   <p>{$t("schedulepreview.deviceLocalTimeSchematicPercentagesNotMeasuredOutput_1f04f")}</p>
+  {#if oninsert}<p>{$t("schedulepreview.insertDeleteHelp")}</p>{/if}
   {#if onpointchange}<p id="graph-edit-help">{$t("schedulepreview.dragPointsToEditTheDraftOnlyArrowKeys_9df69")}</p>{/if}
 </figure>
 <style>

@@ -14,6 +14,7 @@ import {type Message, type UiText, errorText} from './messages.js';
  let snapshotRevision=$state(configurationRevision());
  const configurationReconciled=$derived(!$configurationState.recovery&&snapshotRevision===$configurationState.revision);
   import DayCycle from "./ui/DayCycle.svelte";
+  import WeekOverview from "./ui/WeekOverview.svelte";
   import ChannelIdentity from './ui/ChannelIdentity.svelte';
   import {savedChannels,channelDisplay,listedChannels,showUnusedChannels} from './channels';
   import UnusedChannels from './ui/UnusedChannels.svelte';
@@ -37,6 +38,8 @@ import {type Message, type UiText, errorText} from './messages.js';
     shiftLevel,
     type ScheduleBook,
     type Point,
+    gapPoint,
+    freeMinute,
   } from "./schedules";
   let {
     active,
@@ -214,10 +217,24 @@ import {type Message, type UiText, errorText} from './messages.js';
     else book.channels[channel - 1].points = points;
     onedit();
   }
+  async function insertAt(minute: number, percent: number) {
+    if (!curve) return;
+    const free = freeMinute(curve, minute);
+    if (free === undefined) return;
+    const index = curve.length;
+    setCurve([...curve, { time: `${String(Math.floor(free / 60)).padStart(2, "0")}:${String(free % 60).padStart(2, "0")}`, percent }]);
+    focusedPoint = index;
+    await tick();
+  }
+  function deletePoint(i: number) {
+    if (!curve) return;
+    setCurve(curve.filter((_, n) => n !== i));
+    focusedPoint = -1;
+  }
   async function addPoint() {
     if (!curve) return;
     const index = curve.length;
-    setCurve([...curve, { time: '00:00', percent: 0 }]);
+    setCurve([...curve, gapPoint(curve) ?? { time: '00:00', percent: 0 }]);
     await tick();
     const input = pointsElement?.querySelectorAll<HTMLInputElement>('input[type="text"]').item(index);
     input?.focus({ preventScroll: true });
@@ -316,6 +333,7 @@ import {type Message, type UiText, errorText} from './messages.js';
         {#if view === 'week'}
           <section class="weekly-section">
             <div class="section-title"><h2>{$t("schedules.weeklyAssignments_539c2")}</h2><span>{channelDisplay(channel,$savedChannels[channel-1],'',$language)} {$t("schedules.7DaysFallback_4af28")}</span></div>
+            <WeekOverview week={book.channels[channel-1].week} programs={book.programs} dayNames={days} channelLabel={channelDisplay(channel,$savedChannels[channel-1],"",$language)}/>
             <p data-testid="week-help">{$t("schedules.eachWeekdayUsesItsSelectedProgramUseDefaultUses_02028")}</p>
             <div class="week-grid">{#each days as day,i}<label class:fallback={i===7}>{$renderText(day)}<select bind:value={book.channels[channel-1].week[i]}><option value={0}>{i===7?$t("schedules.noDefaultProgram_3401e"):$t("schedules.useDefault_906d2")}</option>{#each book.programs as p}<option value={p.id}>#{p.id} {p.name}</option>{/each}{#if book.channels[channel-1].week[i]!==0&&!book.programs.some(p=>p.id===book!.channels[channel-1].week[i])}<option value={book.channels[channel-1].week[i]}>{$t("schedules.unknownProgram_4e9d0")}{book.channels[channel-1].week[i]}</option>{/if}</select></label>{/each}</div>
             <p class="mode-help">{$t("schedules.dailyOrWeeklyModeActivatesThatPlanAfterSave_fef2c")}</p>
@@ -323,12 +341,12 @@ import {type Message, type UiText, errorText} from './messages.js';
         {:else if curve}
           <section class="curve-section">
             <div class="section-title"><h2>{view==='day'?$t("schedules.v0DailyCurve_a210b",{v0: channelDisplay(channel,$savedChannels[channel-1],'',$language)}):$t("schedules.programV0Curve_f1618",{v0: program})}</h2><span>{curve.length} {curve.length===1?$t('common.point'):$t('common.points')}</span></div>
-            <a class="edit-points" href="#curve-points" onclick={e=>{e.preventDefault();document.getElementById('schedule-curve-workspace')?.scrollIntoView({block:'start'});document.querySelector<HTMLInputElement>('#curve-points input')?.focus({preventScroll:true});}}>{$t("schedules.editPoints_29d0b")}</a>{#if view==='day'}<DayCycle points={curve} baseline={savedCurve??[]} draft={curveEdited} label={book.channels[channel-1].manager===1?$t("schedules.savedDailyRhythm_48511"):$t("schedules.dailyCurveCoordinatesCheckPlanningMode_438db")} inspectable={false} compact/>{/if}<div class="curve-layout" id="schedule-curve-workspace"><div class="curve-graph" bind:this={chartElement}><SchedulePreview points={curve} {preview} valid={canShift} draft={curveEdited} selected={focusedPoint} disabled={busy} onselect={i=>focusedPoint=i} onpointchange={(i,p)=>setCurve(curve!.map((point,n)=>n===i?p:point))} /></div>
+            <a class="edit-points" href="#curve-points" onclick={e=>{e.preventDefault();document.getElementById('schedule-curve-workspace')?.scrollIntoView({block:'start'});document.querySelector<HTMLInputElement>('#curve-points input')?.focus({preventScroll:true});}}>{$t("schedules.editPoints_29d0b")}</a>{#if view==='day'}<DayCycle points={curve} baseline={savedCurve??[]} draft={curveEdited} label={book.channels[channel-1].manager===1?$t("schedules.savedDailyRhythm_48511"):$t("schedules.dailyCurveCoordinatesCheckPlanningMode_438db")} inspectable={false} compact/>{/if}<div class="curve-layout" id="schedule-curve-workspace"><div class="curve-graph" bind:this={chartElement}><SchedulePreview points={curve} {preview} valid={canShift} draft={curveEdited} selected={focusedPoint} disabled={busy} onselect={i=>focusedPoint=i} onpointchange={(i,p)=>setCurve(curve!.map((point,n)=>n===i?p:point))} oninsert={insertAt} ondelete={deletePoint} /></div>
             <div class="curve-editor" id="curve-points">
             <div class="points-heading"><h3>{$t("schedules.curvePoints_df812")}</h3><p>{$t("schedules.hhMM0100SaveSortsByTime_85c4b")}</p></div>
             <div class="point-columns" aria-hidden="true"><span>#</span><span>{$t("schedules.time_6c82e")}</span><span>{$t("schedules.level_e928d")}</span><span></span></div>
             <div class="points" bind:this={pointsElement}>{#each curve as point,i}
-              <div class="point" onfocusin={e=>{focusedPoint=i;queuePointReveal(e.target);}} onfocusout={()=>focusedPoint=-1}>
+              <div class="point" onfocusin={e=>{focusedPoint=i;queuePointReveal(e.target);}} oninput={e=>queuePointReveal(e.target)} onfocusout={()=>focusedPoint=-1}>
                 <span class="point-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span>
                 <label><span class="visually-hidden">{$t("schedules.time_6c82e")}</span><input type="text" placeholder={$t("schedules.hhMM_a4c7e")} aria-label={$t("schedules.pointV0Time_eda51",{v0: i+1})} aria-describedby={pointFeedback[i]?`point-error-${i}`:undefined} bind:value={point.time} aria-invalid={parseTime(point.time)===undefined || curve.filter(p=>p.time===point.time).length>1} spellcheck="false" /></label>
                 <label><span class="visually-hidden">{$t("schedules.level_9a874")}</span><input type="number" min="0" max="100" step="1" aria-label={$t("schedules.pointV0Percent_2cb23",{v0: i+1})} aria-describedby={pointFeedback[i]?`point-error-${i}`:undefined} bind:value={point.percent} aria-invalid={!inRange(point.percent,100)} /></label>

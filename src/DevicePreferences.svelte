@@ -20,7 +20,7 @@ Third-party material retains its own terms.
  let draft=$state<Preferences>(),base=$state<Preferences>({}),attempted=$state(false),loading=$state(false),loadFailed=$state(false),eligible=$state<number[]|undefined>();
  const patch=$derived(draft?preferencePatch(draft,base,firmware.pwm_count):{}),dirty=$derived(Object.keys(patch).length>0);
  const usesThunder=$derived(draft&&['button_short','button_long','button_double'].some(k=>draft![k]===2));
- const flags: [string, UiText][]=[['no_error_logging',source("devicepreferences.disableErrorLogging_71ce0")],['info_logging',source("devicepreferences.enableInfoLogging_b7cd6")]];
+ const flags: [string, UiText][]=[['no_error_logging',source("devicepreferences.disableErrorLogging_71ce0")],['info_logging',source("devicepreferences.enableInfoLogging_b7cd6")],['ignoreupgrade',source("devicepreferences.ignoreUpgrade")]];
  $effect(()=>{if(active&&!attempted&&!busy&&!$configurationState.recovery)void load();});
  async function load(refresh=false){attempted=true;loading=true;loadFailed=false;try{loadFailed=!await perform(async()=>{
   const next=decodePreferences(await readSavedConfiguration(preferenceKeys(firmware.pwm_count),refresh),firmware.pwm_count);
@@ -51,11 +51,12 @@ Third-party material retains its own terms.
  </section>
  <section class="preference-group"><h3>{$t("devicepreferences.loggingAndIndication_b206c")}</h3>
  <fieldset disabled={busy}><legend class="visually-hidden">{$t("devicepreferences.loggingAndStatusLED_281d8")}</legend>
- {#each [...flags,...(firmware.pwm_count===10?[['nostatus',source("devicepreferences.disableStatusLED_254fc")] as const]:[])] as [key,label]}
+ {#each [...flags,...(firmware.pwm_count===10?[['nostatus',source("devicepreferences.disableStatusLED_254fc")] as const,['updateled',source("devicepreferences.updateLed")] as const]:[])] as [key,label]}
  {#if typeof draft[key]==='boolean'}<label class="check"><input type="checkbox" checked={draft[key]===true} onchange={e=>set(key,e.currentTarget.checked)}/>{$renderText(label)}</label>
  {:else}<label>{$renderText(label)}<select value="unknown" onchange={e=>set(key,e.currentTarget.value==='true')}><option disabled value="unknown">{$t("devicepreferences.unknownPreserved_50f93")} {JSON.stringify(draft[key])}</option><option value="false">{$t("devicepreferences.no_816c5")}</option><option value="true">{$t("devicepreferences.yes_5397e")}</option></select></label>{/if}{/each}
  </fieldset>
  {#if firmware.pwm_count===8}<p>{$t("devicepreferences.statusLEDConfigurationIsAvailableOnSunRiser10Only_d4d4c")}</p>{/if}
+ <p>{$t("devicepreferences.updateCheckHelp")}</p>
  <p>{$t("devicepreferences.loggingPreferencesControlFutureRecordsExistingFilesCanStill_8645b")}</p><a href="#diagnostics">{$t("devicepreferences.deviceDiagnosticsAndLocalLogs_b1ff8")}</a>
  <details><summary>{$t("devicepreferences.helpAndAdvancedControls_225f6")}</summary><p>{$t("devicepreferences.modernSunRiserKeepsAdvancedSectionsDiscoverableAndProvidesLocal_7618b")}</p></details>
  </section></div>

@@ -46,17 +46,17 @@ Schedules, Weather, Sensors and German Overview. Select any image for its full r
 
 ## Compatibility and safety
 
-Targets **SR8/SR10**. Firmware **1.006** has broad frontend coverage in isolated
-firmware-derived C simulators. **1.007** is the verified packaging input, with
-raw-PWM and sensor-removal contract probes on both boards. Firmware chunk retries
-preserve staged-file bytes in native C tests on both boards and both releases.
+Targets **SR8/SR10**. Firmware **1.008** is the only supported release: broad frontend
+coverage in isolated firmware-derived C simulators on both boards, and the verified
+packaging input, with raw-PWM, sensor-removal and time-preview contract probes.
+Firmware chunk retries preserve staged-file bytes in native C tests on both boards.
 Complete frontend/hardware qualification remains incomplete. Other models/releases
 are unverified.
 
 Raw commands/meters use **0–1024**; firmware still applies configured limits
 (ordinary dimming defaults to **1000**). Percentage settings remain independent.
 Reported state, saved configuration and local drafts are distinct. Writes require
-explicit actions. On running firmware **1.006/1.007**, a failed upload chunk may
+explicit actions. On running firmware **1.008**, a failed upload chunk may
 retry up to three times, with the same bytes and offset, increasing delays and a
 45-second budget. Upload initialization, installation and all other writes are
 never automatically retried. Acknowledgement does not prove a physical output
@@ -77,7 +77,7 @@ inputs this repository does not store, then builds and tests:
 npm run setup
 ```
 
-It fetches the original [vendor v1.007 NEW.BEE](http://sunriser.ledaquaristik.de/NEW.BEE)
+It fetches the original [vendor v1.008 NEW.BEE](http://sunriser.ledaquaristik.de/NEW.BEE)
 to the repository root and the two Pexels theme photographs (see Credits); each download
 must match its recorded SHA-256 or nothing is kept. The photographs are re-encoded locally
 with the reference Pillow version in `.venv-photos`. Firmware binaries and these photographs
@@ -103,7 +103,7 @@ All **51 non-website vendor records** are retained byte for byte. `npm run verif
 independently checks them and the packaged website. `npm run build` never downloads or deploys.
 
 **Installation is a firmware update, not a website-only upload:** the package
-contains original **v1.007 C applications**. Confirm the
+contains original **v1.008 C applications**. Confirm the
 model/version, back up configuration and use the controller’s documented update
 procedure. In an existing modern interface: **Device → Recovery → Local firmware**,
 select `build/NEW.BEE`, then **Review firmware update**. Follow the confirmation

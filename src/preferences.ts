@@ -11,8 +11,8 @@ import {parseStoredJson} from './stored-json.js';
 export type Preferences=Record<string,unknown>;
 const buttonActions=[{value:0,label:source("weather.none_6eef6")},{value:1,label:source("preferences.toggleServiceMode_0572f")},{value:2,label:source("preferences.toggleThunderstorms_f2208")},{value:3,label:source("preferences.restartController_df85d")},{value:4,label:source("preferences.toggleBlackout_48d54")}];
 export const actions=(press:'short'|'long'|'double')=>buttonActions.filter(a=>press!=='short'||a.value!==3);
-const defaults:Preferences={button_short:1,button_long:0,button_double:0,nobutton:false,no_error_logging:false,info_logging:false,nostatus:false};
-export const preferenceKeys=(board:8|10)=>Object.keys(defaults).filter(k=>board===10||k!=='nostatus');
+const defaults:Preferences={button_short:1,button_long:0,button_double:0,nobutton:false,no_error_logging:false,info_logging:false,nostatus:false,updateled:false,ignoreupgrade:false};
+export const preferenceKeys=(board:8|10)=>Object.keys(defaults).filter(k=>board===10||(k!=='nostatus'&&k!=='updateled'));
 export function decodePreferences(values:Preferences,board:8|10):Preferences{return Object.fromEntries(preferenceKeys(board).map(k=>[k,values[k]??defaults[k]]));}
 export function preferencePatch(draft:Preferences,base:Preferences,board:8|10){
  const patch:Preferences={};

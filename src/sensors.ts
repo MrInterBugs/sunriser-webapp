@@ -112,6 +112,11 @@ export interface SensorDraft {
   offset: string;
   desiredmin: string;
   desiredmax: string;
+  /** v1.008: each bound counts only when its key is stored, so each is optional. */
+  limitMin: boolean;
+  limitMax: boolean;
+  /** v1.008 SR10: blink the status LED red outside the desired range. */
+  statusled: boolean;
   months: number[];
   channels: { min: Assignment; max: Assignment }[];
 }
@@ -122,6 +127,8 @@ export interface SensorEditor {
   max: number;
   supported: boolean;
 }
+/** Keys cannot be deleted, so "no limit" is stored as a value no int16 reading can pass. */
+export const NO_MIN = -32768, NO_MAX = 32767;
 export const fields = [
   "name",
   "device",
@@ -134,6 +141,7 @@ export const fields = [
   "offset",
   "desiredmin",
   "desiredmax",
+  "statusled",
   "months",
 ];
 const assignmentFields = [
@@ -156,6 +164,9 @@ export function defaults(
     offset: "0",
     desiredmin: String(min / 10),
     desiredmax: String(max / 10),
+    limitMin: false,
+    limitMax: false,
+    statusled: false,
     months: [],
     channels: Array.from({ length: count }, () => ({
       min: { enabled: false, percent: "0", absolute: false },
@@ -203,12 +214,18 @@ export async function loadSensor(
     new Set(months).size !== months.length
   )
     throw new MessageError(source("sensors.invalidSensorMonths_6d03f"));
+  // A missing key reads as null: no limit stored.
+  const limitMin = baseline[key(rom, "desiredmin")] != null && baseline[key(rom, "desiredmin")] !== NO_MIN,
+    limitMax = baseline[key(rom, "desiredmax")] != null && baseline[key(rom, "desiredmax")] !== NO_MAX;
   const draft = defaults(channels.length, name, min, max);
   Object.assign(draft, {
     active: bool("active"),
     offset: String(num("offset", 0) / 10),
-    desiredmin: String(num("desiredmin", min) / 10),
-    desiredmax: String(num("desiredmax", max) / 10),
+    desiredmin: String((limitMin ? num("desiredmin", min) : min) / 10),
+    desiredmax: String((limitMax ? num("desiredmax", max) : max) / 10),
+    limitMin,
+    limitMax,
+    statusled: bool("statusled"),
     months: [...months],
   });
   draft.channels = channels.map(
@@ -252,11 +269,9 @@ export function validDraft(editor: SensorEditor, channels: Channel[]) {
     offset !== undefined &&
     offset >= -50 &&
     offset <= 50 &&
-    min !== undefined &&
-    max !== undefined &&
-    min >= editor.min &&
-    max <= editor.max &&
-    min <= max &&
+    (!d.limitMin || (min !== undefined && min >= editor.min && min <= editor.max)) &&
+    (!d.limitMax || (max !== undefined && max <= editor.max && max >= editor.min)) &&
+    (!d.limitMin || !d.limitMax || min! <= max!) &&
     d.channels.every((pair, i) =>
       Object.values(pair).every(
         (a) =>
@@ -278,8 +293,10 @@ export function sensorPatch(
     name: d.name,
     active: d.active,
     offset: tenths(d.offset),
-    desiredmin: tenths(d.desiredmin),
-    desiredmax: tenths(d.desiredmax),
+    // Keys cannot be removed from the controller; "no limit" stores NO_MIN/NO_MAX.
+    desiredmin: d.limitMin ? tenths(d.desiredmin) : NO_MIN,
+    desiredmax: d.limitMax ? tenths(d.desiredmax) : NO_MAX,
+    statusled: d.statusled,
     months: d.months,
   };
   d.channels.forEach((pair, i) => {
@@ -294,25 +311,28 @@ export function sensorPatch(
   const patch: Record<string, unknown> = {};
   for (const [f, value] of Object.entries(values)) {
     const old = editor.baseline[key(rom, f)];
+    if (f === "desiredmin" || f === "desiredmax") {
+      const side = f === "desiredmin" ? "min" : "max";
+      const on = side === "min" ? d.limitMin : d.limitMax;
+      // A channel response on this side compares against the stored value even when the key is absent
+      // (the controller reads a missing key as 0, so "at or above 0" would always hold): store the explicit "no limit".
+      const answers = d.channels.some((pair) => pair[side].enabled);
+      // An absent key is otherwise already "no limit"; a limit that is on must always be written once.
+      if (on ? old !== value : (old != null && old !== value) || (old == null && answers)) patch[key(rom, f)] = value;
+      continue;
+    }
     const fallback =
-      f === "desiredmin"
-        ? editor.min
-        : f === "desiredmax"
-          ? editor.max
-          : f === "months"
-            ? []
-            : typeof value === "boolean"
-              ? false
-              : typeof value === "number"
-                ? 0
-                : catalogue[rom].name;
+      f === "months"
+        ? []
+        : typeof value === "boolean"
+          ? false
+          : typeof value === "number"
+            ? 0
+            : catalogue[rom].name;
     if (JSON.stringify(old ?? fallback) !== JSON.stringify(value))
       patch[key(rom, f)] = value;
   }
   if (d.active) {
-    for (const field of ["desiredmin", "desiredmax"])
-      if (editor.baseline[key(rom, field)] == null)
-        patch[key(rom, field)] = values[field];
     if (editor.baseline[key(rom, "deviceoffset")] == null)
       patch[key(rom, "deviceoffset")] = 10;
   }
@@ -350,8 +370,6 @@ export function registration(rom: string, name: string, catalogue: Catalogue) {
           ...settings,
           active: false,
           offset: 0,
-          desiredmin: 150,
-          desiredmax: 350,
           months: [],
         }).map(([f, v]) => [key(rom, f), v]),
       ),

@@ -16,6 +16,8 @@ export interface Firmware {
   pwm_count: 8 | 10;
   wifi: boolean;
   timestamp?: number;
+  /** v1.008, SR10 only, once the WiFi module has reported it. */
+  wifi_mac?: number[];
 }
 export interface DeviceState {
   localtime?: string;
@@ -24,6 +26,11 @@ export interface DeviceState {
   sensors?: unknown;
   thunder?: boolean;
   timewarp?: number;
+  /** v1.008: minute of the day shown by a running time preview, and the seconds until the controller ends it. */
+  timewarp_at?: number;
+  timewarp_at_left?: number;
+  /** v1.008: the controller's own update check found a newer published firmware. */
+  firmware_new?: boolean;
   time: number;
   uptime: number;
   lan_ip: string;
@@ -37,7 +44,7 @@ const integer = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
 /** Header the firmware ignores; it moves the end of the request headers by 17 bytes.
- * Firmware 1.006 and 1.007 drop or reject (HTTP 413) a request whose header block ends
+ * Firmware 1.008 (as 1.006 and 1.007) drops or rejects (HTTP 413) a request whose header block ends
  * 1-3 bytes past a 536-byte TCP segment boundary. That length depends on headers the
  * browser adds, so one request shape can fail every time in one browser. */
 export const FRAMING_HEADER = "X-SR-Framing";
@@ -141,7 +148,9 @@ export async function getFirmware(): Promise<Firmware> {
     v.sunriser !== `SunRiser${v.pwm_count}` ||
     typeof v.version !== "string" ||
     !v.version ||
-    typeof v.wifi !== "boolean"
+    typeof v.wifi !== "boolean" ||
+    (v.wifi_mac !== undefined &&
+      !(Array.isArray(v.wifi_mac) && v.wifi_mac.length === 6 && v.wifi_mac.every(b => Number.isInteger(b) && b >= 0 && b <= 255)))
   )
     throw new MessageError(source("api.invalidFirmwareMetadata_ca53a"));
   return v as unknown as Firmware;
@@ -168,7 +177,10 @@ export async function getState(channels: number): Promise<DeviceState> {
     !integer(v.uptime) ||
     typeof v.lan_ip !== "string" ||
     !integer(v.service_mode) ||
-    !record(v.pwms)
+    !record(v.pwms) ||
+    (v.firmware_new !== undefined && typeof v.firmware_new !== "boolean") ||
+    (v.timewarp_at !== undefined && !(integer(v.timewarp_at) && v.timewarp_at <= 1439)) ||
+    (v.timewarp_at_left !== undefined && !(integer(v.timewarp_at_left) && v.timewarp_at_left <= 600))
   )
     throw new MessageError(source("api.invalidDeviceState_aef23"));
   for (let i = 1; i <= channels; i++)
@@ -204,6 +216,8 @@ export async function putState(value: {
   blackout?: number;
   thunder?: number;
   timewarp?: number;
+  /** v1.008 time preview: minute of the day, 0..1439. */
+  timewarp_at?: number;
   time?: number;
 }) {
   await request("PUT", "/state", value);

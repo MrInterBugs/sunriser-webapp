@@ -11,7 +11,7 @@ Third-party material retains its own terms.
  import {catalogueLoaded,type Locale} from '../messages';
  import {theme,themes,setTheme} from '../theme';
   import {tick, type Snippet} from 'svelte';
-  let {children,route,busy=false,connection='',stale=false,onlanguage}:{children:Snippet; route:string; busy?:boolean; connection?:string; stale?:boolean; onlanguage:(value:Locale)=>unknown}=$props();
+  let {children,strip,route,busy=false,connection='',stale=false,onlanguage}:{children:Snippet; strip?:Snippet; route:string; busy?:boolean; connection?:string; stale?:boolean; onlanguage:(value:Locale)=>unknown}=$props();
   let menuOpen=$state(false), deviceOpen=$state(false), themeOpen=$state(false);
   const themeLabels={aquascape:source('appshell.themeAquascape'),reef:source('appshell.themeReef'),planted:source('appshell.themePlanted'),sun:source('appshell.themeSun')};
   let opener:HTMLButtonElement|undefined;
@@ -50,6 +50,7 @@ Third-party material retains its own terms.
       <div class="mobile-device"><p class="group-label">{$t("appshell.device_a5a74")}</p>{#each device as [id,label]}<a href={`#${id}`} aria-current={route===id?'page':undefined} onclick={close}>{$renderText(label)}</a>{/each}</div>
     </nav>
   </header>
+  {@render strip?.()}
   {#if administration}<nav class="device-tabs" aria-label={$t("appshell.deviceNavigation_87a9f")} inert={menuOpen}>{#each device as [id,label]}<a href={`#${id}`} aria-current={route===id?'page':undefined}>{$renderText(label)}</a>{/each}</nav>{/if}
   <div class="workspace" inert={menuOpen}>{@render children()}<footer>SunRiser <span>·</span> {$t("appshell.aquariumLightingController_0ee46")} <span>·</span> <a href="#help">{$t("appshell.help_c47ae")}</a> <span>·</span> <a href="notices.html#photography">{$t("appshell.imageCredits_ed24c")}</a></footer></div>
   <nav class="mobile-dock" aria-label={$t("appshell.everydayLighting_e88e7")}>

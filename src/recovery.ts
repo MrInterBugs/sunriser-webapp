@@ -265,7 +265,7 @@ export class RecoveryError extends MessageError {
  * A ~1.3 MB factory image needs over 26 s at the ~50 kB/s measured on SR10 Wi-Fi. */
 export const uploadTimeout = (bytes: number) => 30000 + Math.ceil(bytes / 10240) * 1000;
 /** `framing` adds FRAMING_HEADER, a header the firmware ignores. Recovery sends it on a deliberate restore
- * resubmission and on a resent firmware chunk after HTTP 413: the original v1.006 firmware never finds a
+ * resubmission and on a resent firmware chunk after HTTP 413: the firmware (v1.008) never finds a
  * header terminator that a network segment boundary splits, takes the body for more header and rejects the request
  * when its 6 KiB header buffer fills. That happens when the request's header block length is 1 to 3 bytes past a
  * multiple of the 536-byte segment size, which depends on headers the browser adds and the page cannot see. The
@@ -345,7 +345,7 @@ export async function acknowledged(
 // Only these verified contracts seek to X-SR-Offset before writing a chunk.
 // An older/unknown implementation might append a retransmission instead.
 export const supportsFirmwareChunkRetry = (version: string) =>
-  version === "1.006" || version === "1.007";
+  version === "1.008";
 /** C's decimal parser (HTTPD_MAX_CONTENT_LENGTH) accepts leading zeros but no value above
  * 8 MiB, for Content-Length and X-SR-Offset alike. A larger single upload (factory image) is
  * refused; past that offset a chunk cannot seek and is appended, so it is never resent. */

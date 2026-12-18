@@ -5,7 +5,7 @@
 # Frontend adaptation (2026); see LICENSING.md and LICENSE.
 # Third-party material retains its own terms.
 
-"""Package the modern website with unchanged original v1.007 C firmware."""
+"""Package the modern website with unchanged original v1.008 C firmware."""
 import hashlib
 import json
 from pathlib import Path
@@ -79,7 +79,7 @@ def package():
     (build / "SHA256SUMS").write_text(f"{sha(output)}  NEW.BEE\n")
     (build / "package.json").write_text(json.dumps({
         "firmware_version": VENDOR["version"],
-        "firmware": "Original vendor v1.007 firmware images, unchanged",
+        "firmware": "Original vendor v1.008 firmware images, unchanged",
         "vendor_package_sha256": VENDOR["sha256"],
         "package_sha256": sha(output),
         "non_web_records": len(retained), "assets": assets,

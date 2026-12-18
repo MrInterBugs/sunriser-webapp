@@ -54,6 +54,48 @@ export function fromFlat(value: unknown): Point[] {
   }
   return points;
 }
+/** The unused minute of the day nearest to `minute`, so a new point never sits on an existing one. */
+export function freeMinute(points: Point[], minute: number): number | undefined {
+  const used = new Set(points.map((p) => parseTime(p.time)));
+  for (let d = 0; d < 1440; d++)
+    for (const m of [minute - d, minute + d])
+      if (m >= 0 && m < 1440 && !used.has(m)) return m;
+}
+const usable = (points: Point[]) =>
+  points
+    .filter((p) => parseTime(p.time) !== undefined && integer(p.percent, 100))
+    .map((p) => [parseTime(p.time)!, p.percent!] as [number, number])
+    .sort((a, b) => a[0] - b[0]);
+/** The curve's level at a minute: straight lines between points, wrapping over midnight; one point is constant. */
+export function levelAt(points: Point[], minute: number): number {
+  const sorted = usable(points);
+  if (!sorted.length) return 0;
+  if (sorted.length === 1) return sorted[0][1];
+  const next = sorted.findIndex((p) => p[0] > minute),
+    i = next < 0 ? sorted.length : next;
+  const left = i === 0 ? [sorted.at(-1)![0] - 1440, sorted.at(-1)![1]] : sorted[i - 1];
+  const right = i === sorted.length ? [sorted[0][0] + 1440, sorted[0][1]] : sorted[i];
+  return left[1] + ((right[1] - left[1]) * (minute - left[0])) / (right[0] - left[0]);
+}
+/** A new point in the middle of the widest gap, on the existing line, so adding changes nothing until edited. */
+export function gapPoint(points: Point[]): Point | undefined {
+  const sorted = usable(points);
+  let minute = 720;
+  if (sorted.length === 1) minute = (sorted[0][0] + 720) % 1440;
+  else if (sorted.length > 1) {
+    let best = -1;
+    sorted.forEach((p, i) => {
+      const nextTime = i + 1 < sorted.length ? sorted[i + 1][0] : sorted[0][0] + 1440;
+      if (nextTime - p[0] > best) {
+        best = nextTime - p[0];
+        minute = Math.floor(p[0] + best / 2) % 1440;
+      }
+    });
+  }
+  const free = freeMinute(points, minute);
+  if (free === undefined) return;
+  return { time: clock(free), percent: sorted.length ? Math.round(levelAt(points, free)) : 100 };
+}
 export function validateCurve(points: Point[]): Message[] {
   const errors: Message[] = [];
   const times = points.map((p) => parseTime(p.time));

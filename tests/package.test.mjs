@@ -33,7 +33,7 @@ for (const invalid of ["missing", "wrong hash"]) {
 }
 
 test("package retains the original firmware and exact built website", () => {
-  assert.equal(verifyPackage(bytes).firmwareVersion, "1.007");
+  assert.equal(verifyPackage(bytes).firmwareVersion, "1.008");
 });
 
 test("modified firmware is rejected even with a structurally valid CDB", () => {

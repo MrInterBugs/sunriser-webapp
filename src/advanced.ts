@@ -22,4 +22,4 @@ export function lightingPatch(draft:LightingValues,base:LightingValues,count:num
   patch[key]=v;
  }return patch;
 }
-export function timeLapseState(value:{timewarp?:unknown},stale:boolean){if(stale)return source("advanced.uncertain_c6a14");if(!Object.hasOwn(value,'timewarp')||value.timewarp===0)return source("lightingdashboard.off_e3de5");return typeof value.timewarp==='number'&&Number.isInteger(value.timewarp)&&value.timewarp>0&&value.timewarp<=0xffffffff?source("lightingdashboard.active_a733b"):source("weather.unknown_bc781");}
+export function timeLapseState(value:{timewarp?:unknown;timewarp_at?:unknown},stale:boolean){if(stale)return source("advanced.uncertain_c6a14");/* v1.008: timewarp_at marks a time preview, not a time-lapse */if(Object.hasOwn(value,'timewarp_at'))return source("lightingdashboard.off_e3de5");if(!Object.hasOwn(value,'timewarp')||value.timewarp===0)return source("lightingdashboard.off_e3de5");return typeof value.timewarp==='number'&&Number.isInteger(value.timewarp)&&value.timewarp>0&&value.timewarp<=0xffffffff?source("lightingdashboard.active_a733b"):source("weather.unknown_bc781");}

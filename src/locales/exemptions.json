@@ -124,12 +124,22 @@
       "long": "Controller field or button-action selector; visible labels use translation messages.",
       "double": "Controller field or button-action selector; visible labels use translation messages.",
       "unknown": "Controller field or button-action selector; visible labels use translation messages.",
-      "nostatus": "Controller field or button-action selector; visible labels use translation messages."
+      "nostatus": "Controller field or button-action selector; visible labels use translation messages.",
+      "ignoreupgrade": "controller configuration key",
+      "updateled": "controller configuration key"
     },
     "Diagnostics.svelte": {
       "sunriser-errors.txt": "Downloaded diagnostic filenames; remain stable data.",
       "sunriser-info.txt": "Downloaded diagnostic filenames; remain stable data.",
       "LAN MAC": "Network hardware acronym, unchanged in both languages."
+    },
+    "LightingDashboard.svelte": {
+      "draft": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "service-": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "active": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "raw-": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "all": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
     },
     "LightingTools.svelte": {
       "minimum": "Save-scope identifiers and controller configuration keys.",
@@ -235,7 +245,8 @@
       "nosmart": "Exact controller configuration keys and field suffixes.",
       "onoff": "Exact controller configuration keys and field suffixes.",
       "manager": "Exact controller configuration keys and field suffixes.",
-      "timewarp": "Exact controller configuration keys and field suffixes."
+      "timewarp": "Exact controller configuration keys and field suffixes.",
+      "timewarp_at": "Internal state codes and style tones; displayed labels use translation messages."
     },
     "api.ts": {
       "content-type": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
@@ -279,6 +290,12 @@
     },
     "preferences.ts": {
       "button_": "Exact controller setting-key prefix."
+    },
+    "preview.ts": {
+      "unknown": "Internal state codes and style tones; displayed labels use translation messages.",
+      "preview": "Internal state codes and style tones; displayed labels use translation messages.",
+      "none": "Internal state codes and style tones; displayed labels use translation messages.",
+      "timelapse": "Internal state codes and style tones; displayed labels use translation messages."
     },
     "recovery.ts": {
       "utf-8": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
@@ -331,7 +348,8 @@
       "absmax": "Exact controller sensor field names and suffixes.",
       "percent": "Exact controller sensor field names and suffixes.",
       "do": "Exact controller sensor field names and suffixes.",
-      "abs": "Exact controller sensor field names and suffixes."
+      "abs": "Exact controller sensor field names and suffixes.",
+      "statusled": "controller configuration key"
     },
     "system.ts": {
       "CET-1CEST,M3.5.0,M10.5.0/3": "Controller configuration keys, POSIX rule, URI schemes, default NTP hostname and internal route.",
@@ -353,35 +371,24 @@
       "wifi_ip4_gateway": "Controller configuration keys, POSIX rule, URI schemes, default NTP hostname and internal route.",
       "wifi_ip4_dns": "Controller configuration keys, POSIX rule, URI schemes, default NTP hostname and internal route."
     },
-    "weather-runtime.ts": {
-      "min": "Controller runtime field names, formatter selectors and minute unit.",
-      "cloudticks": "Controller runtime field names, formatter selectors and minute unit.",
-      "cloud": "Controller runtime field names, formatter selectors and minute unit.",
-      "clouds_state": "Controller runtime field names, formatter selectors and minute unit.",
-      "number": "Controller runtime field names, formatter selectors and minute unit.",
-      "clouds_next_state_tick": "Controller runtime field names, formatter selectors and minute unit.",
-      "next": "Controller runtime field names, formatter selectors and minute unit.",
-      "rainmins": "Controller runtime field names, formatter selectors and minute unit.",
-      "minutes": "Controller runtime field names, formatter selectors and minute unit.",
-      "rainfront_start": "Controller runtime field names, formatter selectors and minute unit.",
-      "time": "Controller runtime field names, formatter selectors and minute unit.",
-      "rainfront_length": "Controller runtime field names, formatter selectors and minute unit.",
-      "rain_next_tick": "Controller runtime field names, formatter selectors and minute unit.",
-      "daycount": "Controller runtime field names, formatter selectors and minute unit.",
-      "stormfront_start": "Controller runtime field names, formatter selectors and minute unit.",
-      "stormfront_length": "Controller runtime field names, formatter selectors and minute unit.",
-      "thunder_state": "Controller runtime field names, formatter selectors and minute unit.",
-      "thunder_next_state_tick": "Controller runtime field names, formatter selectors and minute unit.",
-      "moon_state": "Controller runtime field names, formatter selectors and minute unit.",
-      "moon_next_state_tick": "Controller runtime field names, formatter selectors and minute unit."
+    "temperatures.ts": {
+      "statusled": "Exact controller setting field names and internal range codes.",
+      "none": "Exact controller setting field names and internal range codes.",
+      "low": "Exact controller setting field names and internal range codes.",
+      "high": "Exact controller setting field names and internal range codes.",
+      "ok": "Exact controller setting field names and internal range codes.",
+      "desiredmin": "Exact controller setting field names and internal range codes.",
+      "desiredmax": "Exact controller setting field names and internal range codes.",
+      "months": "Exact controller setting field names and internal range codes.",
+      "idle": "Exact controller setting field names and internal range codes.",
+      "active": "Exact controller setting field names and internal range codes."
     },
-    "weather.ts": {
-      "clouds": "Internal effect identifiers, catalogue fields and language code.",
-      "rain": "Internal effect identifiers, catalogue fields and language code.",
-      "thunder": "Internal effect identifiers, catalogue fields and language code.",
-      "moon": "Internal effect identifiers, catalogue fields and language code.",
-      "name": "Internal effect identifiers, catalogue fields and language code.",
-      "deleted": "Internal effect identifiers, catalogue fields and language code."
+    "theme.ts": {
+      "aquascape": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
+      "reef": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
+      "planted": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
+      "sun": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
+      "sunriser.theme": "Theme identifiers and the browser-local preference key; displayed theme names use messages."
     },
     "ui/ActionButton.svelte": {
       "button": "HTML button type."
@@ -436,6 +443,13 @@
       "notices.html#photography": "Local credit anchors and the default theme identifier; displayed captions and credits use messages.",
       "notices.html#photography-": "Local credit anchors and the default theme identifier; displayed captions and credits use messages."
     },
+    "ui/DraftBar.svelte": {
+      "draft": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
+    },
+    "ui/LevelControl.svelte": {
+      "-unit": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
+    },
     "ui/SchedulePreview.svelte": {
       "ArrowLeft": "KeyboardEvent key identifiers.",
       "ArrowRight": "KeyboardEvent key identifiers.",
@@ -445,27 +459,44 @@
     "ui/StateBadge.svelte": {
       "neutral": "Internal visual style identifier."
     },
-    "LightingDashboard.svelte": {
-      "draft": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "service-": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "active": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "raw-": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "all": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
+    "ui/TimePreview.svelte": {
+      "active": "Internal state codes and style tones; displayed labels use translation messages.",
+      "error": "Internal state codes and style tones; displayed labels use translation messages.",
+      "neutral": "Internal state codes and style tones; displayed labels use translation messages."
     },
-    "ui/DraftBar.svelte": {
-      "draft": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
+    "weather-runtime.ts": {
+      "min": "Controller runtime field names, formatter selectors and minute unit.",
+      "cloudticks": "Controller runtime field names, formatter selectors and minute unit.",
+      "cloud": "Controller runtime field names, formatter selectors and minute unit.",
+      "clouds_state": "Controller runtime field names, formatter selectors and minute unit.",
+      "number": "Controller runtime field names, formatter selectors and minute unit.",
+      "clouds_next_state_tick": "Controller runtime field names, formatter selectors and minute unit.",
+      "next": "Controller runtime field names, formatter selectors and minute unit.",
+      "rainmins": "Controller runtime field names, formatter selectors and minute unit.",
+      "minutes": "Controller runtime field names, formatter selectors and minute unit.",
+      "rainfront_start": "Controller runtime field names, formatter selectors and minute unit.",
+      "time": "Controller runtime field names, formatter selectors and minute unit.",
+      "rainfront_length": "Controller runtime field names, formatter selectors and minute unit.",
+      "rain_next_tick": "Controller runtime field names, formatter selectors and minute unit.",
+      "daycount": "Controller runtime field names, formatter selectors and minute unit.",
+      "stormfront_start": "Controller runtime field names, formatter selectors and minute unit.",
+      "stormfront_length": "Controller runtime field names, formatter selectors and minute unit.",
+      "thunder_state": "Controller runtime field names, formatter selectors and minute unit.",
+      "thunder_next_state_tick": "Controller runtime field names, formatter selectors and minute unit.",
+      "moon_state": "Controller runtime field names, formatter selectors and minute unit.",
+      "moon_next_state_tick": "Controller runtime field names, formatter selectors and minute unit.",
+      "clouds_dim": "firmware /weather field names and display kinds",
+      "clouds_dim_max": "firmware /weather field names and display kinds",
+      "percent": "firmware /weather field names and display kinds",
+      "rainminutes": "firmware /weather field names and display kinds"
     },
-    "ui/LevelControl.svelte": {
-      "-unit": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
-    },
-    "theme.ts": {
-      "aquascape": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
-      "reef": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
-      "planted": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
-      "sun": "Theme identifiers and the browser-local preference key; displayed theme names use messages.",
-      "sunriser.theme": "Theme identifiers and the browser-local preference key; displayed theme names use messages."
+    "weather.ts": {
+      "clouds": "Internal effect identifiers, catalogue fields and language code.",
+      "rain": "Internal effect identifiers, catalogue fields and language code.",
+      "thunder": "Internal effect identifiers, catalogue fields and language code.",
+      "moon": "Internal effect identifiers, catalogue fields and language code.",
+      "name": "Internal effect identifiers, catalogue fields and language code.",
+      "deleted": "Internal effect identifiers, catalogue fields and language code."
     }
   },
   "files": {

@@ -14,7 +14,10 @@ Third-party material retains its own terms.
  import ConfigurationNotice from './ConfigurationNotice.svelte';
  import ActionButton from './ActionButton.svelte';
  import StateBadge from './StateBadge.svelte';
+ import {markDirty} from '../unsaved';
  let {snapshotRevision, dirty, busy, feedback="", disabled=false, label, scope, detail=source("draftbar.defaultDetail")}: {snapshotRevision?:number;dirty:boolean;busy:boolean;feedback?: UiText;disabled?:boolean;label: UiText;scope: UiText;detail?: UiText}=$props();
+ const id=Symbol('draft');
+ $effect(()=>{markDirty(id,dirty);return()=>markDirty(id,false);});
  const reconciled=$derived(snapshotRevision===undefined||(!$configurationState.recovery&&snapshotRevision===$configurationState.revision));
 </script>
 <div class="draft-bar" class:dirty>

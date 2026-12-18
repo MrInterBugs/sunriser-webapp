@@ -14,8 +14,15 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   import {preferredReportedAddress} from './network-address';
   import OverviewLighting from "./ui/OverviewLighting.svelte";
   import {savedDailyPlans,loadDailyPlan,resetSavedDailyPlans} from "./schedules";
-  import {configurationState,configurationRevision,configurationCurrent,configurationChanged,configurationVerified,configurationReconnected,configurationConnection,rawCommandSent} from './configuration-state';
+  import {configurationSaves,configurationState,configurationRevision,configurationCurrent,configurationChanged,configurationVerified,configurationReconnected,configurationConnection,rawCommandSent} from './configuration-state';
   import OperatingState from './ui/OperatingState.svelte';
+  import PreviewBanner from './ui/PreviewBanner.svelte';
+  import {guardUnload} from './unsaved';
+  import FirmwareNotice from './ui/FirmwareNotice.svelte';
+  import TemperatureStrip from './ui/TemperatureStrip.svelte';
+  import {temperatureConfig,loadTemperatureConfig,resetTemperatureConfig} from './temperatures';
+  import {parseSensorState} from './sensors';
+  import {previewStatus} from './preview';
   let overviewChannel=$state(1),scheduleUnsaved=$state(false);
   let labelsPhase=$state<'idle'|'loading'|'ready'|'error'>('idle');
   let hostnameStale=$state(false);
@@ -82,10 +89,11 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   let refreshFailures = 0;
   // Last successful state read (monotonic clock); a returning tab refreshes if older than one poll.
   let lastStateRead = 0;
+  let readAt=$state(0),previewEnded=$state(false),expectPreviewChange=false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let mounted = false;
   let revision = 0;
-  const statePage = () => ["index", "channels", "service", "sensors", "weather", "clock", "network", "lighting-tools"].includes(route);
+  const statePage = () => ["index", "channels", "service", "sensors", "weather", "clock", "network", "lighting-tools", "schedules"].includes(route);
   const stopTimer = () => {
     clearTimeout(timer);
     timer = undefined;
@@ -101,7 +109,8 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     )
       timer = setTimeout(
         () => void refresh(true),
-        Math.min(120000, 30000 * 2 ** Math.min(2, refreshFailures)),
+        // A running time preview ends by itself; follow it more closely than the usual 30 s.
+        snapshot&&previewStatus(snapshot).kind==='preview'&&refreshFailures===0?10000:Math.min(120000, 30000 * 2 ** Math.min(2, refreshFailures)),
       );
   }
   // One gate serializes timer reads, user reads and writes. No queued write replay.
@@ -123,8 +132,12 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
       const next = await getState(firmware!.pwm_count);
       if (mounted && ticket === revision) {
         const reconnecting=stale;
+        const wasPreview=!!snapshot&&previewStatus(snapshot).kind==='preview',isPreview=previewStatus(next).kind==='preview';
+        if(isPreview)previewEnded=false;
+        else if(wasPreview&&!expectPreviewChange)previewEnded=true;
+        expectPreviewChange=false;
         snapshot = next;
-        lastStateRead = performance.now();
+        lastStateRead = performance.now();readAt=lastStateRead;
         stale = false;
         refreshFailures = 0;
         if(reconnecting){
@@ -198,7 +211,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   // Only a new saved-map publication clears a previous label-load error.
   $effect(()=>{const channels=$savedChannels;if(channels.length===firmware?.pwm_count&&!$configurationState.recovery)untrack(()=>{if(labelsPhase!=='loading')labelsPhase='ready';});});
   function invalidateConfiguration(){
-    invalidateSavedConfiguration();resetSavedDailyPlans();savedChannels.set([]);labelsPhase='idle';
+    invalidateSavedConfiguration();resetSavedDailyPlans();resetTemperatureConfig();savedChannels.set([]);labelsPhase='idle';
   }
   // Bounded lazy reads share the existing gate. Failures stay local and require
   // explicit retry; neither labels nor planning add a recurring poll.
@@ -218,6 +231,20 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     if(!firmware||$configurationState.recovery||!begin())return;
     const selected=overviewChannel;
     try{await loadDailyPlan(selected,refresh);}catch{/* Per-channel saved-plan error is displayed locally. */}finally{end();}
+  }
+  // Header temperatures: the limits of the sensors the controller reports, read once through the
+  // shared configuration cache (no extra polling; values come from the regular state reading).
+  const sensorCount=$derived(snapshot?Object.keys(parseSensorState(snapshot.sensors).readings).length:0);
+  $effect(()=>{
+    if(!loaded||!firmware||busy||stale||!visible||$configurationState.recovery||!sensorCount)return;
+    if($temperatureConfig.phase==='idle')void loadTemps();
+  });
+  $effect(()=>{$configurationSaves;untrack(()=>{if($temperatureConfig.phase==='ready')resetTemperatureConfig();});});
+  async function loadTemps(refresh=false){
+    if(!snapshot||!begin())return;
+    temperatureConfig.set({phase:'loading',sensors:[]});
+    try{const sensors=await loadTemperatureConfig(snapshot.sensors,refresh);temperatureConfig.set({phase:'ready',sensors});}
+    catch{temperatureConfig.set({phase:'error',sensors:[]});}finally{end();}
   }
   // Unused channels leave the Overview unless they are currently lit.
   const overviewListed=$derived(firmware?listedChannels($savedChannels,firmware.pwm_count,$showUnusedChannels,n=>Number(snapshot?.pwms[String(n)])>0):[]);
@@ -322,16 +349,20 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     blackout?: number;
     thunder?: number;
     timewarp?: number;
+    timewarp_at?: number;
     time?: number;
   }) {
     if (!begin()) return;
     error = "";
     status = source("app.sendingCommand_49557");
+    if (value.timewarp !== undefined || value.timewarp_at !== undefined) { expectPreviewChange = true; previewEnded = false; }
     try {
       // Even an unconfirmed raw command may have changed a fixed channel's stored value.
       try { await putState(value); } finally { if (value.pwms) rawCommandSent(Object.keys(value.pwms).map(Number)); }
       await readState();
-      status = value.timewarp !== undefined
+      status = value.timewarp_at !== undefined
+        ? source("preview.commandAcknowledged")
+        : value.timewarp !== undefined
         ? source("app.timeLapseCommandAcknowledgedDisplayingIndependentControllerReadbackPhysical_87775")
         : value.time !== undefined
         ? source("app.commandAcknowledgedDisplayingDeviceReadback_263df")
@@ -432,7 +463,9 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     // A tab returning after a poll interval shows old values as current; read once now.
     const visibility=()=>{visible=document.visibilityState==='visible';if(visible&&mounted&&loaded&&!busy&&statePage()&&performance.now()-lastStateRead>=30000)void refresh(true);else schedule();};
     document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("beforeunload", guardUnload);
     return () => {
+      window.removeEventListener("beforeunload", guardUnload);
       mounted = false;
       revision++;
       stopTimer();
@@ -443,7 +476,10 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
 
 <svelte:window onhashchange={navigate} />
 <AppShell {route} {busy} {connection} {stale} onlanguage={chooseLanguage}>
+  {#snippet strip()}{#if loaded&&snapshot&&!$configurationState.recovery}<TemperatureStrip {snapshot} {stale} old={performance.now()-readAt>100000}/>{/if}{/snippet}
   <main id="main-content" tabindex="-1" aria-busy={busy}>
+    {#if loaded&&snapshot}<FirmwareNotice {snapshot} {route}/>{/if}
+    {#if loaded&&snapshot}<PreviewBanner {snapshot} {readAt} {busy} {route} onend={()=>command({timewarp:0})}/>{/if}
     <div class="feedback" class:stale>
       <span class="connection-state">{connection}</span>
       <div class="operation-status">{#if status}<span aria-hidden="true">{$t("app.lastOperation_ab986")}</span>{/if}<p role="status" aria-label={$t("app.lastOperation_961a2")} aria-live="polite">{$renderText(status)}</p></div>
@@ -492,7 +528,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
 
             <div><dt>{$t("app.firmware_0dc5f")}</dt><dd data-testid="version">{firmware.version}</dd></div>
             <div><dt>{$t(reportedAddress?.interface==='lan'?"networkAddress.lanAddress":reportedAddress?.interface==='wifi'?"networkAddress.wifiAddress":"networkAddress.reportedAddress")}</dt><dd data-testid="lan">{reportedAddress?.address??$t("networkAddress.unavailable")}</dd></div>
-            <div><dt>{$t("systemsettings.deviceLocalTime_50001")}</dt><dd><span data-testid="localtime">{snapshot.localtime?timestampDisplay(snapshot.localtime,$language):$t("systemsettings.notReported_98e85")}</span>{#if snapshot.utc_offset!==undefined}<small class="utc-offset" data-testid="utc-offset">{utcOffsetText(snapshot.utc_offset)}</small>{/if}</dd></div>
+            <div><dt>{$t("systemsettings.deviceLocalTime_50001")}</dt><dd><span data-testid="localtime">{snapshot.localtime?timestampDisplay(snapshot.localtime,$language):$t("systemsettings.notReported_98e85")}</span>{#if snapshot.utc_offset!==undefined}<small class="utc-offset" data-testid="utc-offset">{utcOffsetText(snapshot.utc_offset)}</small>{/if}{#if previewStatus(snapshot).kind==='preview'}<small class="utc-offset" data-testid="preview-time">{$t("preview.localtimeNote")}</small>{/if}</dd></div>
             <div><dt>{$t("app.uptime_6aafa")}</dt><dd data-testid="uptime">{durationText(snapshot.uptime,$language)}</dd></div>
             <div><dt>{$t("app.wiFiCapability_28a30")}</dt><dd data-testid="wifi">{firmware.wifi ? $t("app.available_7c62a") : $t("app.notAvailable_d1a17")}</dd></div>
           </dl>
@@ -527,7 +563,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     {/if}
     {#if pages.help}{@const Help=pages.help}<Help active={route === 'help'} {busy} {firmware} {snapshot} hostname={persisted} {stale} {perform}/>{/if}
     {#if loaded && firmware && snapshot}
-      {#if pages['lighting-tools']}{@const LightingTools=pages['lighting-tools']}<LightingTools active={route === 'lighting-tools'} {busy} {firmware} {snapshot} {stale} feedback={$renderText(error)} {perform} {command} refresh={()=>refresh()} readback={async()=>{try{await readState();}catch(e){uncertain();throw e;}}} onedit={clearFeedback}/>{/if}
+      {#if pages['lighting-tools']}{@const LightingTools=pages['lighting-tools']}<LightingTools active={route === 'lighting-tools'} {busy} {firmware} {snapshot} {readAt} {previewEnded} {stale} feedback={$renderText(error)} {perform} {command} refresh={()=>refresh()} readback={async()=>{try{await readState();}catch(e){uncertain();throw e;}}} onedit={clearFeedback}/>{/if}
       {#if pages.diagnostics}{@const Diagnostics=pages.diagnostics}<Diagnostics active={route === 'diagnostics'} {busy} {firmware} {perform}/>{/if}
       {#if pages.recovery}{@const Recovery=pages.recovery}<Recovery active={route === 'recovery'} {busy} {firmware} {perform} onconfigurationchange={recoveryChanged} onread={(next:DeviceState, info:Firmware, name:string) => { ++revision; snapshot=next; firmware=info; configurationVerified(); if(hostname===persisted){hostname=name;hostnameRevision=configurationRevision();} persisted=name; hostnameStale=false;stale=false; overviewChannel=Math.min(overviewChannel,info.pwm_count); invalidateConfiguration(); }} />{/if}
       {#if pages.clock}{@const Clock=pages.clock}<Clock feedback={$renderText(error)} active={route === 'clock'} kind="clock" {busy} {firmware} {snapshot} {stale} {perform} {command} refresh={() => refresh()} onedit={clearFeedback} />{/if}
