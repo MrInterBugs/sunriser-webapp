@@ -9,13 +9,13 @@ Third-party material retains its own terms.
 <script lang="ts">
  import {type UiText} from './messages.js';
 
- import {t,renderText,language,source} from './i18n';
+ import {t,renderText,language,source,timestampDisplay} from './i18n';
  import {configurationRevision,configurationSaves,rawCommands} from './configuration-state';
  import {untrack} from 'svelte';
  import ConfigurationNotice from './ui/ConfigurationNotice.svelte';
  let snapshotRevision=$state(configurationRevision());
  import type {Firmware,DeviceState} from './api';
- import {readConfig} from './api';
+ import {readConfig,utc} from './api';
  import {decodeChannels,savedChannels,channelLabel,channelUnused,type Channel} from './channels';
  import {preferredReportedAddress} from './network-address';
  import {configurationKeys,configuredRows} from './guidance';
@@ -31,7 +31,7 @@ Third-party material retains its own terms.
  const unused=$derived(identities.filter(channelUnused).length);
  const unnamed=$derived(identities.filter(c=>c.color==null&&!(typeof c.name==='string'&&c.name.trim())).length);
  const address=$derived(snapshot&&firmware?preferredReportedAddress(snapshot,firmware.wifi)?.address:undefined);
- async function load(){if(!firmware||busy)return;const count=firmware.pwm_count;const ok=await perform(async()=>{const values=await readConfig(configurationKeys(count));rows=configuredRows(values,count);snapshotRevision=configurationRevision();identities=decodeChannels(values,count);savedChannels.set(identities);summarySave=$configurationSaves;summaryCommand=$rawCommands.sequence;fixedTouched=false;readAt=new Date().toISOString();stale=false;},source("help.configuredStateReadFromController_988c9"),source("help.couldNotReadConfiguredStatePreviousSnapshotRetainedAs_a2e62"),source("help.readingConfiguredState_50621"));if(!ok)stale=true;}
+ async function load(){if(!firmware||busy)return;const count=firmware.pwm_count;const ok=await perform(async()=>{const values=await readConfig(configurationKeys(count));rows=configuredRows(values,count);snapshotRevision=configurationRevision();identities=decodeChannels(values,count);savedChannels.set(identities);summarySave=$configurationSaves;summaryCommand=$rawCommands.sequence;fixedTouched=false;readAt=utc(Math.floor(Date.now()/1000));stale=false;},source("help.configuredStateReadFromController_988c9"),source("help.couldNotReadConfiguredStatePreviousSnapshotRetainedAs_a2e62"),source("help.readingConfiguredState_50621"));if(!ok)stale=true;}
 </script>
 <div hidden={!active} class="help-page">
  <header><h1>{$t("help.helpAndGettingStarted_f0eb5")}</h1><p>{$t("help.localGuidanceForSunRiserReadingHelpNeverAppliesSettings_02fd6")}</p></header>
@@ -48,7 +48,7 @@ Third-party material retains its own terms.
  </ol><p>{$t("help.thisIsGuidanceNotASetupWizardNothingIs_5589d")}</p></section>
  <aside><h2>{$t("help.threeDifferentStates_a0dac")}</h2><dl><dt>{$t("help.draft_23d33")}</dt><dd>{$t("help.aLocalEditableValueItRemainsInTheMounted_2a57f")}</dd><dt>{$t("help.savedConfiguration_e4bfc")}</dt><dd>{$t("help.acknowledgedAndVerifiedStoredSettingsSaveScopeIsShown_07ba7")}</dd><dt>{$t("help.reportedOutput_ee68d")}</dt><dd>{$t("help.theControllerSIndependentReadingItCanDifferFrom_c71b2")}</dd></dl><p>{$t("help.rawChannelCommandsUse01000ScheduleServiceSettings_8e4f1")}</p></aside></div>
  <section aria-label={$t("help.configuredStateSummary_8380c")} class="configured"><div class="section-heading"><div><h2>{$t("help.configuredStateSummary_8380c")}</h2><p>{$t("help.aSnapshotOfSavedConfigurationNotProofOfActive_33242")}</p></div><ActionButton secondary disabled={busy||!firmware} onclick={load}>{rows?$t("help.refreshConfiguredState_3e878"):$t("help.readConfiguredState_23588")}</ActionButton></div>
- {#if !firmware}<p>{$t("help.connectToTheControllerToReadSavedConfigurationThe_70ea5")}</p>{:else if rows}<ConfigurationNotice revision={snapshotRevision}/><p class:warning={stale||changed}>{stale?$t("help.staleSnapshot_3f3d6"):$t("help.configurationSnapshot_f860d")} · {readAt} {$t("help.refreshExplicitlyAfterEditingSettingsElsewhere_e082f")}</p>
+ {#if !firmware}<p>{$t("help.connectToTheControllerToReadSavedConfigurationThe_70ea5")}</p>{:else if rows}<ConfigurationNotice revision={snapshotRevision}/><p class:warning={stale||changed}>{stale?$t("help.staleSnapshot_3f3d6"):$t("help.configurationSnapshot_f860d")} · {timestampDisplay(readAt,$language)} {$t("help.refreshExplicitlyAfterEditingSettingsElsewhere_e082f")}</p>
  {#if changed}<p class="warning" role="note">{$t('guide.changed')}</p>{/if}
  <p class="summary-counts">{$t('guide.labelCounts',{v0:identities.length-unused-unnamed,v1:unused,v2:unnamed})}</p><p><a href="#channels">{$t('guide.reviewLabels')}</a> · <a href="#schedules">{$t('guide.reviewModes')}</a></p>
  <div class="summary-grid">{#each rows as row}{@const identity=identities[row.number-1]}<article><h3>{channelLabel(identity,$language)||$t('channels.channelV0_04477',{v0:row.number})} <small>CH {String(row.number).padStart(2,'0')}</small></h3>{#if channelUnused(identity)}<p>{$t('channelconfiguration.notUsed_72a86')}</p>{/if}<strong>{$renderText(row.mode)}</strong><p>{$renderText(row.plan)}</p><p>{$renderText(row.weather)}</p></article>{/each}</div>{:else}<p>{busy?$t("help.readingConfiguredState_50621"):stale?$t("help.configurationUnavailableExplicitlyRetryTheRead_fa385"):$t("help.readSavedSettingsOnRequestThisDoesNotChange_0812f")}</p>{/if}

@@ -46,7 +46,7 @@ Third-party material retains its own terms.
    <span class="item i{i}" class:bad={alert(item.range)} aria-hidden="true">
     <small>{item.sensor.name}</small>
     <span class="value">{#if item.range==='high'}<span class="arrow">↑</span>{:else if item.range==='low'}<span class="arrow">↓</span>{/if}{short(item.value)}</span>
-    {#if item.range!=='none'}<RangeGauge value={item.value} min={item.sensor.min} max={item.sensor.max} width={34} height={3}/>{/if}
+    {#if item.range!=='none'}<RangeGauge value={item.value} min={item.sensor.min} max={item.sensor.max} width={42} height={4}/>{/if}
    </span>
   {/each}
   {#if ordered.length>1}<span class="extra one" aria-hidden="true">+{ordered.length-1}</span>{/if}
@@ -72,10 +72,10 @@ Third-party material retains its own terms.
  .readout[aria-expanded=true]{background:var(--sr-soft);border-color:var(--sr-line)}
  .thermo{flex:none;color:var(--sr-muted)}
  .alerting .thermo{color:var(--sr-error)}.dated .thermo{color:var(--sr-amber)}
- .item{display:none;grid-template-columns:auto;justify-items:start;gap:1px;line-height:1.15;min-width:0}
- .item small{display:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;font-size:10px;font-weight:650;letter-spacing:.04em;color:var(--sr-muted)}
- .value{font:600 15px var(--sr-mono);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
- .item :global(.gauge){display:none;margin-top:4px}
+ .item{display:none;grid-template-columns:auto;justify-items:start;gap:2px;line-height:1.15;min-width:0}
+ .item small{display:none;max-width:100px;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:600;letter-spacing:.01em;color:color-mix(in srgb,var(--sr-ink) 30%,var(--sr-muted))}
+ .value{font:600 16px var(--sr-mono);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+ .item :global(.gauge){display:none;margin-top:3px}
  .item.bad .value,.item.bad small{color:var(--sr-error)}
  .arrow{font-family:var(--sr-font);font-size:12px;margin-right:2px}
  .dated .value{opacity:.65}
@@ -83,9 +83,10 @@ Third-party material retains its own terms.
  /* Widths of the header space the readout may use (the parent is the size container). */
  @container readouts (min-width:96px){.item.i0{display:grid}}
  @container readouts (min-width:150px){.item :global(.gauge){display:inline-block}.extra.one{display:inline}}
- @container readouts (min-width:220px){.n2 .item.i1{display:grid}.n2 .extra.one{display:none}.n2 .item small{display:block}}
- @container readouts (min-width:310px){.n3 .item.i1,.n3 .item.i2{display:grid}.n3 .extra.one{display:none}.n3 .item small{display:block}}
- @container readouts (min-width:340px){.more .extra.three{display:inline}}
+ /* Thresholds leave room for the widest names (ellipsis beyond 100 px, 84 px for three). */
+ @container readouts (min-width:260px){.n2 .item.i1{display:grid}.n2 .extra.one{display:none}.n2 .item small{display:block}}
+ @container readouts (min-width:330px){.n3 .item.i1,.n3 .item.i2{display:grid}.n3 .extra.one{display:none}.n3 .item small{display:block;max-width:84px}}
+ @container readouts (min-width:370px){.more .extra.three{display:inline}}
  @container readouts (min-width:150px){.n1 .item small{display:block}}
  .panel{position:absolute;z-index:25;top:calc(100% + 8px);right:0;width:min(320px,calc(100vw - 24px));padding:12px 16px 4px;background:var(--sr-surface);border:1px solid var(--sr-control-line);border-radius:var(--sr-radius);box-shadow:0 16px 32px #0005;text-align:left;white-space:normal}
  .panel[hidden]{display:none}

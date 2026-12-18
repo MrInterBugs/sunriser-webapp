@@ -7,13 +7,14 @@ Frontend adaptation (2026); see LICENSING.md and LICENSE.
 Third-party material retains its own terms.
 -->
 <script lang="ts">
- import {t,renderText,language} from './i18n';
+ import {t,renderText,language,timestampDisplay} from './i18n';
   import {PWM_RAW_MAX} from "./pwm";
   import ConfigurationNotice from './ui/ConfigurationNotice.svelte';
   import ChannelIdentity from './ui/ChannelIdentity.svelte';
   import RawMeter from './ui/RawMeter.svelte';
   import {inRange, utc, type Firmware, type DeviceState, type ServiceSettings} from './api';
   import ActionButton from './ui/ActionButton.svelte';
+  import RefreshButton from './ui/RefreshButton.svelte';
   import StateBadge from './ui/StateBadge.svelte';
   import LevelControl from './ui/LevelControl.svelte';
   import UnusedChannels from './ui/UnusedChannels.svelte';
@@ -34,11 +35,11 @@ Third-party material retains its own terms.
 <div class="lighting">
   <div class="page-heading">
     <div><h1>{service?$t("lightingdashboard.service_329cb"):$t("lightingdashboard.channels_18e03")}</h1><p class="identity"><span data-testid="model">{firmware.sunriser}</span><span aria-hidden="true"> / </span>{persisted}</p></div>
-    <div class="actions">{#if !service}<ActionButton secondary onclick={onconfigure} disabled={busy}>{$t("lightingdashboard.configureChannels_9f9cf")}</ActionButton>{/if}<ActionButton secondary onclick={refresh} disabled={busy}>{$t("app.refreshState_0a7bf")}</ActionButton></div>
+    <div class="actions">{#if !service}<ActionButton secondary onclick={onconfigure} disabled={busy}>{$t("lightingdashboard.configureChannels_9f9cf")}</ActionButton>{/if}<RefreshButton onclick={refresh} disabled={busy} label={$t("app.refreshState_0a7bf")}/></div>
   </div>
   {#if service}
     <div class="service-workflow"><section class="service-command" aria-label={$t("lightingdashboard.serviceControls_5b4e6")}>
-      <div class="service-summary"><div><p class="kicker">{$t("lightingdashboard.reportedServiceState_03341")}{stale ? $t("app.readbackStale_e56ed") : ''}</p><strong data-testid="service" class="service-state">{active?(snapshot.blackout?$t("lightingdashboard.blackoutActive_01b9f"):$t("lightingdashboard.active_a733b")):$t("lightingdashboard.off_e3de5")}</strong></div><div class="actions"><ActionButton onclick={()=>command({service_mode:1})} disabled={busy}>{$t("lightingdashboard.startService_41b25")}</ActionButton><ActionButton secondary onclick={()=>command({service_mode:0})} disabled={busy}>{$t("lightingdashboard.stopService_98fa1")}</ActionButton></div></div>
+      <div class="service-summary"><div><p class="kicker">{$t("lightingdashboard.reportedServiceState_03341")}{stale?` · ${$t("app.readbackStale_e56ed")}`:''}</p><strong data-testid="service" class="service-state">{active?(snapshot.blackout?$t("lightingdashboard.blackoutActive_01b9f"):$t("lightingdashboard.active_a733b")):$t("lightingdashboard.off_e3de5")}</strong></div><div class="actions"><ActionButton onclick={()=>command({service_mode:1})} disabled={busy}>{$t("lightingdashboard.startService_41b25")}</ActionButton><ActionButton secondary onclick={()=>command({service_mode:0})} disabled={busy}>{$t("lightingdashboard.stopService_98fa1")}</ActionButton></div></div>
       <p>{$t("lightingdashboard.startFadesOutputsToYourSavedServiceSettingsStop_974b3")}</p><a class="service-output-link" href="#channels">{$t("lightingdashboard.inspectReportedChannelOutput_7902d")}</a>
       <div class="blackout-controls"><h2>{$t("lightingdashboard.blackout_92de6")}</h2><p>{$t("lightingdashboard.turnOffParticipatingOutputsIncludingBinaryChannelsIgnoredChannels_8d92c")}</p><div class="actions"><ActionButton secondary onclick={()=>command({blackout:1})} disabled={busy || typeof snapshot.blackout !== 'boolean'}>{$t("lightingdashboard.startBlackout_8b964")}</ActionButton><ActionButton secondary onclick={()=>command({blackout:0})} disabled={busy || typeof snapshot.blackout !== 'boolean'}>{$t("lightingdashboard.resumeFromBlackout_a8e5a")}</ActionButton></div>{#if typeof snapshot.blackout !== 'boolean'}<p>{$t("lightingdashboard.blackoutStateIsUnavailableFromThisFirmwareControlsAre_8b391")}</p>{/if}</div>
       <details><summary>{$t("lightingdashboard.fadingAndCommandBehaviour_f53d5")}</summary><p>{$t("lightingdashboard.offCanStillMeanFadingOutAStartDuring_3a865")}</p></details>
@@ -87,8 +88,8 @@ Third-party material retains its own terms.
     <p class="footnote">{$t("lightingdashboard.rawValuesAreNotBrightnessPercentagesMeterReference0_4b848")}</p>
     <p><a href="#lighting-tools">{$t("lightingdashboard.minimumOutputTimeLapseAndExpertDimming_be532")}</a></p><details class="behaviour"><summary>{$t("lightingdashboard.howRawCommandsAffectYourLighting_6449d")}</summary><p>{$t("lightingdashboard.planningUsuallyResumesAfterAboutAMinuteFixedValue_f3b21")}</p></details>
   {/if}
-  <details class="device-details"><summary>{$t("lightingdashboard.deviceDetails_39c27")}{stale?$t("app.readbackStale_e56ed"):''} <span>{$t("app.firmware_0dc5f")} {firmware.version} · {firmware.pwm_count} {$t("lightingdashboard.channels_3536f")}</span></summary>  <div class="readback" class:uncertain={stale}>
-    <div class="readback-top"><span class="snapshot" data-testid="snapshot">{stale?$t("app.lastSnapshotStale_329af"):$t("app.snapshot_b08ae")} · {utc(snapshot.time)}</span><StateBadge tone={stale?'draft':'neutral'}>{stale?$t("lightingdashboard.checkConnection_14cae"):$t("lightingdashboard.deviceReadback_207fa")}</StateBadge></div>
+  <details class="device-details"><summary>{$t("lightingdashboard.deviceDetails_39c27")}{stale?` · ${$t("app.readbackStale_e56ed")}`:''} <span>{$t("app.firmware_0dc5f")} {firmware.version} · {firmware.pwm_count} {$t("lightingdashboard.channels_3536f")}</span></summary>  <div class="readback" class:uncertain={stale}>
+    <div class="readback-top"><span class="snapshot" data-testid="snapshot">{stale?$t("app.lastSnapshotStale_329af"):$t("app.snapshot_b08ae")} · {timestampDisplay(utc(snapshot.time),$language)}</span><StateBadge tone={stale?'draft':'neutral'}>{stale?$t("lightingdashboard.checkConnection_14cae"):$t("lightingdashboard.deviceReadback_207fa")}</StateBadge></div>
     <p>{$t("lightingdashboard.refreshesEvery30SecondsWhileVisibleFailuresBackOff_1c09c")}</p>
   </div>
 <dl><div><dt>{$t("app.firmware_0dc5f")}</dt><dd data-testid="version">{firmware.version}</dd></div><div><dt>{$t("app.lanAddress_99741")}</dt><dd data-testid="lan">{snapshot.lan_ip}</dd></div><div><dt>{$t("app.deviceTimeUTC_99f56")}</dt><dd data-testid="utc">{utc(snapshot.time)}</dd></div><div><dt>{$t("app.uptime_6aafa")}</dt><dd data-testid="uptime">{snapshot.uptime} s</dd></div><div><dt>{$t("app.wiFiCapability_28a30")}</dt><dd data-testid="wifi">{firmware.wifi?$t("app.available_7c62a"):$t("app.notAvailable_d1a17")}</dd></div></dl></details>
@@ -98,7 +99,7 @@ Third-party material retains its own terms.
   .blackout-controls .actions { margin-top:12px; }
   .lighting { font-size:15px; color:var(--sr-ink); }
   .lighting p { font-size:13px; color:var(--sr-muted); margin:6px 0 0; line-height:1.6; }
-  .page-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin:20px 0 16px; }
+  .page-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin:12px 0 16px; }
   .lighting .kicker { font-size:13px; letter-spacing:0; font-weight:500; margin:0 0 6px; }
   h1 { font-size:var(--sr-title); letter-spacing:-1.2px; line-height:1.25; margin:0 0 8px; font-weight:600; }
   h2 { font-size:18px; letter-spacing:-.3px; font-weight:650; margin:0; }
@@ -164,6 +165,8 @@ Third-party material retains its own terms.
   @media(max-width:1200px) { .service-list { grid-template-columns:1fr; } }
   @media(max-width:1100px) { .service-workflow { grid-template-columns:1fr; gap:20px; } .service-command { position:static; margin:0; } .service-summary { flex-direction:row; align-items:center; } .service-list { grid-template-columns:repeat(2,minmax(0,1fr)); } .save-bar { align-items:flex-start; flex-direction:column; } }
   @media(max-width:800px) { .channel-list,.service-list { grid-template-columns:1fr; } .all-channels { grid-template-columns:1fr; gap:12px; } }
+  /* Phones: the refresh icon stays beside the title; Configure channels moves to the next row. */
+  @media(max-width:800px) { .page-heading .actions { display:contents; } .page-heading .actions :global(button:not(.refresh-button)) { order:2; } }
   @media(max-width:600px) {
     .page-heading { align-items:flex-start; flex-direction:column; gap:16px; margin:8px 0 20px; }
     h1 { font-size:26px; }

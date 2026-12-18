@@ -9,7 +9,7 @@ Third-party material retains its own terms.
 <script lang="ts">
  import {type UiText} from './messages.js';
 
- import {source,t,renderText,language} from './i18n';
+ import {source,t,renderText,language,timestampDisplay} from './i18n';
  import {getState,getWeatherRuntime,utc,type Firmware} from './api';
  import {parseRuntime,runtimeGroups,runtimeValue,type RuntimeChannel} from './weather-runtime';
  import {savedChannels,channelDisplay,listedChannels,showUnusedChannels} from './channels';
@@ -32,7 +32,7 @@ Third-party material retains its own terms.
 <section class="weather-runtime" aria-label={$t("weatherruntime.weatherRuntime_0b627")}>
  <div class="runtime-heading"><div><h2>{$t("weatherruntime.reportedWeatherRuntime_1ed1e")}</h2><p>{$t("weatherruntime.inspectChannelEffectsIndependentlyOfConfigurationDrafts_7df89")}</p></div><ActionButton secondary disabled={busy} onclick={read}>{$t("weatherruntime.readWeatherRuntime_82201")}</ActionButton></div>
  {#if channels}
- <p class:warning={failed||connectionStale}>{failed||connectionStale?$t("weatherruntime.staleRuntimeSnapshot_2f658"):$t("weatherruntime.runtimeSnapshot_32fa9")} · {$renderText(utc(captured))}{$t("weatherruntime.timesAreRelativeToTheCapturedDeviceTickThis_28783")}</p>
+ <p class:warning={failed||connectionStale}>{failed||connectionStale?$t("weatherruntime.staleRuntimeSnapshot_2f658"):$t("weatherruntime.runtimeSnapshot_32fa9")} · {timestampDisplay(utc(captured),$language)}{$t("weatherruntime.timesAreRelativeToTheCapturedDeviceTickThis_28783")}</p>
  <div class="runtime-workspace"><div class="runtime-selection"><label for="runtime-channel">{$t("weatherruntime.runtimeChannel_6e67d")}</label><select id="runtime-channel" bind:value={selected}>{#each listed as n}{@const i=n-1}{@const channel=channels[i]}<option value={i}>{channelDisplay(i+1,$savedChannels[i],'',$language)}{channel===null?$t('common.inactiveSuffix'):''}</option>{/each}</select>
  <p>{#if inactive.length}{$t("weatherruntime.noActiveWeatherReportedForChannels_d0f0c")} {inactive.join(', ')}.{:else}{$t("weatherruntime.eachChannelHasARuntimeRecordInThisSnapshot_61cb0")}{/if}</p>
  <p>{$t("weatherruntime.phaseCodesAreFirmwareStateValuesNotOutputLevels_ec25c")}</p></div>

@@ -19,7 +19,13 @@ Third-party material retains its own terms.
   $effect(()=>{document.documentElement.style.setProperty('--sr-chrome-bottom',`${dockHeight+(dockHeight?overrideHeight:0)+noteHeight}px`);});
   // Phones show the device pages as one scrolling row of tabs; keep the current one in view.
   let tabs=$state<HTMLElement>();
-  $effect(()=>{route;const current=tabs?.querySelector<HTMLElement>('[aria-current]');if(tabs&&current){const left=current.offsetLeft-tabs.offsetLeft,right=left+current.offsetWidth;if(left<tabs.scrollLeft||right>tabs.scrollLeft+tabs.clientWidth)tabs.scrollLeft=Math.max(0,left-24);}});
+  // Fades with a chevron mark the edges that hide more tabs, so the row reads as scrollable.
+  let moreLeft=$state(false),moreRight=$state(false);
+  function edges(){if(!tabs)return;moreLeft=tabs.scrollLeft>2;moreRight=tabs.scrollLeft+tabs.clientWidth<tabs.scrollWidth-2;}
+  // Re-measure when the row or any tab changes size (first layout, fonts, language).
+  $effect(()=>{if(!tabs)return;const row=tabs,observer=new ResizeObserver(()=>{reveal();edges();});observer.observe(row);for(const tab of row.children)observer.observe(tab);return()=>observer.disconnect();});
+  function reveal(){const current=tabs?.querySelector<HTMLElement>('[aria-current]');if(tabs&&current){const left=current.offsetLeft-tabs.offsetLeft,right=left+current.offsetWidth;if(left<tabs.scrollLeft||right>tabs.scrollLeft+tabs.clientWidth)tabs.scrollLeft=Math.max(0,left-40);}}
+  $effect(()=>{route;reveal();edges();});
   let menuOpen=$state(false), deviceOpen=$state(false), themeOpen=$state(false);
   const themeLabels={aquascape:source('appshell.themeAquascape'),reef:source('appshell.themeReef'),planted:source('appshell.themePlanted'),sun:source('appshell.themeSun')};
   let opener:HTMLButtonElement|undefined;
@@ -38,7 +44,7 @@ Third-party material retains its own terms.
   }
   function escape(event:KeyboardEvent) { if(event.key==='Escape') {if(menuOpen){menuOpen=false;opener?.focus();} if(deviceOpen){deviceOpen=false;document.getElementById('device-menu-label')?.focus();} if(themeOpen){themeOpen=false;document.getElementById('theme-menu-label')?.focus();}} }
 </script>
-<svelte:window onkeydown={escape} onresize={()=>{if(window.innerWidth>800)menuOpen=false;}}/>
+<svelte:window onkeydown={escape} onresize={()=>{if(window.innerWidth>800)menuOpen=false;edges();}}/>
 {#snippet themeChoice()}<div class="theme-choice" role="group" aria-label={$t('appshell.colourTheme')}>{#each themes as id}<button type="button" aria-pressed={$theme===id} onclick={()=>setTheme(id)}><span class="swatch swatch-{id}" aria-hidden="true"></span>{$renderText(themeLabels[id])}</button>{/each}</div>{/snippet}
 <div class="app-shell" style:--override-h={`${overrideHeight}px`} style:--note-h={`${noteHeight}px`} style:--dock-h={`${dockHeight}px`}>
   <a class="skip" href="#main-content" onclick={(e)=>{e.preventDefault();close();document.getElementById('main-content')?.focus();}}>{$t("appshell.skipToContent_0a447")}</a>
@@ -59,7 +65,7 @@ Third-party material retains its own terms.
     </nav>
   </header>
   <div class="override-slot" bind:clientHeight={overrideHeight}>{@render override?.()}</div>
-  {#if administration}<nav class="device-tabs" aria-label={$t("appshell.deviceNavigation_87a9f")} inert={menuOpen} bind:this={tabs}>{#each device as [id,label]}<a href={`#${id}`} aria-current={route===id?'page':undefined}>{$renderText(label)}{#if deviceAlert&&id==='recovery'}<span class="alert-dot" aria-hidden="true"></span><span class="visually-hidden"> ({$t('firmwarenotice.label')})</span>{/if}</a>{/each}</nav>{/if}
+  {#if administration}<div class="tabs-frame" class:more-left={moreLeft} class:more-right={moreRight}><span class="tab-edge left" aria-hidden="true"></span><nav class="device-tabs" aria-label={$t("appshell.deviceNavigation_87a9f")} inert={menuOpen} bind:this={tabs} onscroll={edges}>{#each device as [id,label]}<a href={`#${id}`} aria-current={route===id?'page':undefined}>{$renderText(label)}{#if deviceAlert&&id==='recovery'}<span class="alert-dot" aria-hidden="true"></span><span class="visually-hidden"> ({$t('firmwarenotice.label')})</span>{/if}</a>{/each}</nav><span class="tab-edge right" aria-hidden="true"></span></div>{/if}
   <div class="workspace" inert={menuOpen}>{@render children()}<footer>SunRiser <span>·</span> {$t("appshell.aquariumLightingController_0ee46")} <span>·</span> <a href="#help">{$t("appshell.help_c47ae")}</a> <span>·</span> <a href="notices.html#photography">{$t("appshell.imageCredits_ed24c")}</a></footer></div>
   <div class="note-slot" bind:clientHeight={noteHeight}>{@render note?.()}</div>
   <nav class="mobile-dock" aria-label={$t("appshell.everydayLighting_e88e7")} bind:clientHeight={dockHeight}>
@@ -99,8 +105,8 @@ Third-party material retains its own terms.
   /* A one-pixel blend keeps the diagonal anti-aliased; hard gradient stops render as steps. */
   .swatch{display:block;flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:1px solid #ffffff66;background:linear-gradient(135deg,var(--swatch-canvas) calc(50% - .5px),var(--swatch-accent) calc(50% + .5px))}
   .swatch-aquascape{--swatch-canvas:#142f29;--swatch-accent:#e4c497}.swatch-reef{--swatch-canvas:#0e2536;--swatch-accent:#f4bfa0}.swatch-planted{--swatch-canvas:#0c2316;--swatch-accent:#c6de8f}.swatch-sun{--swatch-canvas:#12100c;--swatch-accent:#f3b23f}
-  footer{font-size:12px;color:var(--sr-muted);padding:20px 0;margin-top:16px;border:0}footer span{margin:0 8px}
-  .header-readouts,.mobile-dock,.mobile-device,.mobile-theme,.device-theme,.group-label{display:none}
+  footer{font-size:12px;color:var(--sr-muted);padding:20px 0;margin-top:16px;border:0}footer span{margin:0 8px}footer a{white-space:nowrap}
+  .header-readouts,.mobile-dock,.mobile-device,.mobile-theme,.device-theme,.group-label,.tab-edge{display:none}
   /* Header temperatures take the spare width between the Device menu and EN/DE; the readout
      chooses how much it shows from that width (a size container), so it never wraps the header. */
   .readouts{order:2;flex:1 1 0;min-width:0;display:flex;justify-content:flex-end;align-self:center;padding-left:4px;container:readouts/inline-size}
@@ -137,7 +143,11 @@ Third-party material retains its own terms.
     #main-navigation{display:none}#main-navigation.open{position:fixed;z-index:15;inset:72px 0 calc(55px + max(6px,env(safe-area-inset-bottom)));display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;padding:20px 16px;overflow:auto;scroll-padding-block:8px;background:var(--sr-canvas)}
     .language-choice{order:-1;grid-column:1/-1;justify-self:start;margin:0}.lighting-links,.mobile-device{display:block;min-width:0}.group-label{display:block;margin:0 10px 12px;color:var(--sr-muted);font-size:13px}.lighting-links a,nav a{min-height:48px;border:0;border-radius:4px;padding:12px 10px}.lighting-links a[aria-current]{background:var(--sr-soft)}
     .theme-menu{display:none}.mobile-theme{display:block;order:-1;grid-column:1/-1;min-width:0}.mobile-theme .theme-choice{grid-template-columns:1fr 1fr;gap:4px}
-    .device-menu{display:none}.device-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 8px;gap:0}.device-tabs a{flex:none;white-space:nowrap;font-size:13px;padding:10px 12px}
+    .device-menu{display:none}.device-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 8px;gap:0}.device-tabs::-webkit-scrollbar{display:none}.device-tabs a{flex:none;white-space:nowrap;font-size:13px;padding:10px 12px}
+    .tabs-frame{position:relative}.tab-edge{position:absolute;z-index:1;top:0;bottom:1px;display:flex;align-items:center;width:40px;pointer-events:none;opacity:0;transition:opacity .15s}
+    .tab-edge.left{left:0;justify-content:flex-start;padding-left:8px;background:linear-gradient(90deg,var(--sr-surface) 40%,transparent)}.tab-edge.right{right:0;justify-content:flex-end;padding-right:8px;background:linear-gradient(270deg,var(--sr-surface) 40%,transparent)}
+    .tab-edge::before{content:'';width:7px;height:7px;border:solid var(--sr-ink);border-width:0 2px 2px 0}.tab-edge.left::before{transform:rotate(135deg)}.tab-edge.right::before{transform:rotate(-45deg)}
+    .more-left .tab-edge.left,.more-right .tab-edge.right{opacity:1}
     .workspace{padding:12px 16px calc(var(--dock-h,0px) + var(--override-h,0px) + var(--note-h,0px) + 16px)}.mobile-dock{display:grid;position:fixed;z-index:20;bottom:0;left:0;right:0;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px max(6px,env(safe-area-inset-bottom));background:var(--sr-surface);border-top:1px solid var(--sr-line)}
     .mobile-dock a,.mobile-dock button{justify-content:center;font:600 12px var(--sr-font);min-height:48px;padding:10px 4px;border:0;border-radius:4px;background:transparent;color:var(--sr-muted)}.mobile-dock a[aria-current],.mobile-dock button[aria-expanded=true]{color:var(--sr-accent);background:var(--sr-soft)}
   }

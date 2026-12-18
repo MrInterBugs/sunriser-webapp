@@ -19,6 +19,7 @@ Third-party material retains its own terms.
   import {savedChannels,listedChannels,showUnusedChannels} from './channels';
   import UnusedChannels from './ui/UnusedChannels.svelte';
   import EditorPage from './ui/EditorPage.svelte';
+  import RefreshButton from './ui/RefreshButton.svelte';
   import DraftBar from './ui/DraftBar.svelte';
   import StateBadge from './ui/StateBadge.svelte';
   import { saveConfiguration, type Firmware, type DeviceState } from "./api";
@@ -179,12 +180,10 @@ Third-party material retains its own terms.
 
       <h1>{$t("weather.weather_284af")}</h1>
     </div>
-    <button class="secondary" onclick={refresh} disabled={busy}
-      >{$t("weather.refreshWeatherState_c0483")}</button
-    >
+    <RefreshButton onclick={refresh} disabled={busy} label={$t("weather.refreshWeatherState_c0483")}/>
   </div>
   <p class:stale>
-    {$t("weather.thunderstorms_b57d4")}{stale ? $t("app.readbackStale_e56ed") : ''}:
+    {$t("weather.thunderstorms_b57d4")}{stale?` · ${$t("app.readbackStale_e56ed")}`:''}:
     <strong data-testid="weather-thunder"
       >{typeof snapshot.thunder === "boolean"
         ? snapshot.thunder
@@ -335,7 +334,7 @@ Third-party material retains its own terms.
     </p>
   </section>
 <div class="empty-state"><h2>{busy?$t("weather.loadingWeather_bc236"):$t("weather.weatherSettingsUnavailable_c09c1")}</h2><p>{busy?$t("weather.readingSavedProfilesAndChannelAssignments_76a87"):$t("weather.useReloadWeatherToTryAgainNoDraftHas_6c1b6")}</p>{#if !busy && loadReason}<p class="load-reason" data-testid="load-reason">{$renderText(loadReason)}</p>{/if}</div>{/if}
-  <details class="reading-details"><summary>{$t("app.readingDetails_28520")}{stale?$t("app.readbackStale_e56ed"):''}</summary><p>{$t("weather.stateRefreshesEvery30SecondsWhileVisibleFailuresBack_a0363")}</p></details>
+  <details class="reading-details"><summary>{$t("app.readingDetails_28520")}{stale?` · ${$t("app.readbackStale_e56ed")}`:''}</summary><p>{$t("weather.stateRefreshesEvery30SecondsWhileVisibleFailuresBack_a0363")}</p></details>
   <section class="panel readback weather-commands">
     <h2>{$t("weather.globalThunderstormCommands_2f34e")}</h2>
     <p>

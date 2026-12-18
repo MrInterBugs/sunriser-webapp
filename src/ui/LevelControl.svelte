@@ -29,7 +29,7 @@ Third-party material retains its own terms.
   .slider::-moz-range-track { height:4px; background:var(--sr-control-line); border-radius:2px; }
   .slider::-moz-range-thumb { height:18px; width:18px; border:2px solid var(--sr-surface); border-radius:50%; background:var(--sr-ink); box-shadow:0 0 0 1px var(--sr-ink); }
   .slider:disabled { opacity:.5; cursor:default; }
-  .exact { display:flex; align-items:center; border:1px solid var(--sr-control-line); border-radius:var(--sr-radius); background:var(--sr-input); flex:0 0 112px; overflow:visible; }
+  .exact { display:flex; align-items:center; border:1px solid var(--sr-control-line); border-radius:var(--sr-radius); background:var(--sr-input); flex:0 0 128px; overflow:visible; }
   .exact input { width:76px; min-height:44px; padding:8px; border:0; border-radius:var(--sr-radius); color:var(--sr-ink); background:transparent; font-size:15px; font-variant-numeric:tabular-nums; }
   .exact span { color:var(--sr-muted); font-size:12px; padding-right:8px; }
   .exact:has([aria-invalid='true']) { border-color:var(--sr-error); }

@@ -52,6 +52,8 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   import AppShell from "./ui/AppShell.svelte";
   import LightingDashboard from "./LightingDashboard.svelte";
   import ActionButton from "./ui/ActionButton.svelte";
+  // Shared by the Overview and several on-demand pages; imported here so it stays in the main file.
+  import RefreshButton from "./ui/RefreshButton.svelte";
   import { onMount,onDestroy,untrack,tick } from "svelte";
   import {
     invalidateSavedConfiguration,
@@ -542,14 +544,14 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
         <EditorPage>
         <div class="heading">
           <div><h1>{$t("app.overview_0efc2")}</h1></div>
-          <div class="overview-heading-actions"><button class="secondary refresh-state" onclick={() => refresh()} disabled={busy}><svg class="refresh-icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9a6 6 0 1 1-1.8-4.3M15 2.5v3.6h-3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="refresh-label">{$t("app.refreshState_0a7bf")}</span></button></div>
+          <RefreshButton onclick={() => refresh()} disabled={busy} label={$t("app.refreshState_0a7bf")}/>
         </div>
         <OverviewLighting {firmware} {snapshot} hostname={persisted} {hostnameStale} {stale} {busy} unverified={!!$configurationState.recovery} plan={$savedDailyPlans[overviewChannel]} onretry={()=>readDaily(true)} bind:selected={overviewChannel} channels={overviewListed} unsaved={scheduleUnsaved}/>
         <div class="monitor-workspace living-monitor"><section class="overview-outputs" aria-labelledby="channels-title">
           <div class="overview-top"><h2 id="channels-title">{$t("app.reportedChannelOutput_656b2")}</h2><span>{$t("app.rawCounts_d9b8b")}</span></div>
           <ol class="channels">
             {#each overviewListed as channel}
-              <li data-testid="channel"><button type="button" class="output-select" aria-pressed={overviewChannel===channel} onclick={()=>overviewChannel=channel}><span class="output-name"><ChannelIdentity number={channel}/></span><strong>{snapshot.pwms[String(channel)]} <small>{$t("app.raw_ce158")}</small></strong><span class="visually-hidden">{$t("app.inspectV0ChannelV1SavedSchedule_327d9",{v0: channelLabel($savedChannels[channel-1],$language)?channelLabel($savedChannels[channel-1],$language)+' · ':'',v1: channel})}</span></button><RawMeter value={snapshot.pwms[String(channel)]} {stale}/></li>
+              <li data-testid="channel"><button type="button" class="output-select" aria-pressed={overviewChannel===channel} onclick={()=>overviewChannel=channel}><span class="output-name"><ChannelIdentity number={channel}/></span><strong>{snapshot.pwms[String(channel)]}</strong><span class="visually-hidden">{$t("app.inspectV0ChannelV1SavedSchedule_327d9",{v0: channelLabel($savedChannels[channel-1],$language)?channelLabel($savedChannels[channel-1],$language)+' · ':'',v1: channel})}</span></button><RawMeter value={snapshot.pwms[String(channel)]} {stale}/></li>
             {/each}
           </ol>
           <div class="output-footnotes"><p class="meter-key">{$t("app.reportedRawCountsNotBrightnessPercentagesMeterReference0_26f24")}</p><UnusedChannels listed={overviewListed} count={firmware.pwm_count}/></div>
@@ -567,7 +569,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
             <div><dt>{$t("app.wiFiCapability_28a30")}</dt><dd data-testid="wifi">{firmware.wifi ? $t("app.available_7c62a") : $t("app.notAvailable_d1a17")}</dd></div>
           </dl>
         </section>
-        <details class="reading-details"><summary>{$t("app.readingDetails_28520")}{stale?$t("app.readbackStale_e56ed"):''}</summary>
+        <details class="reading-details"><summary>{$t("app.readingDetails_28520")}{stale?` · ${$t("app.readbackStale_e56ed")}`:''}</summary>
         <p class:stale data-testid="snapshot">{stale ? $t("app.lastSnapshotStale_329af") : $t("app.snapshot_b08ae")} · <span data-testid="utc">{timestampDisplay(utc(snapshot.time),$language)}</span> {$t("app.refreshesEvery30SecondsWhileVisibleFailuresBackOff_809d6")}</p>
         </details>
         </EditorPage>
@@ -650,7 +652,6 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   .overview-outputs :global(.channels) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px; margin:0; }
   .overview-outputs :global(.channels li) { display:grid; grid-template-columns:minmax(86px,1.3fr) minmax(28px,1fr) 88px; align-items:center; gap:12px; padding:22px 0; }
   .overview-outputs :global(.raw-meter) { margin:0; } .overview-outputs :global(.channels strong) { text-align:right; color:var(--sr-ink); font:500 23px var(--sr-mono); letter-spacing:-1px; }
-  .overview-outputs small { font:400 11px var(--sr-font); letter-spacing:0; color:var(--sr-muted); }
   .overview-outputs :global(.meter-key) { font-size:12px; margin:12px 0 0; }
   /* Meter key left, unused-channel note right; they wrap onto two lines when narrow. */
   .output-footnotes { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 24px; margin-top:12px; }
@@ -673,10 +674,6 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   @media(max-width:800px) { .hostname-workspace { grid-template-columns:1fr; gap:24px; margin-top:20px; } .hostname-workspace :global(form.hostname-form) { padding:20px 16px; } }
 
 
-  .overview-heading-actions{display:flex;align-items:center;gap:20px}
-  .refresh-icon{display:none}
-  /* Phones: the Overview title and its refresh share one row; refresh becomes an icon button (its text stays its name). */
-  @media(max-width:800px){.overview-heading-actions .refresh-state{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0}.refresh-icon{display:block}.refresh-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
   .living-monitor{display:block}.living-monitor .overview-outputs{min-width:0}
   .reconnect-notice{font-size:12px;line-height:1.5;color:var(--sr-muted);margin:8px 0 16px;max-width:95ch}
   .configuration-recovery{border-left:2px solid var(--sr-accent);padding:10px 14px;background:var(--sr-surface);font-size:13px;margin-bottom:12px}.configuration-recovery p{font-size:12px;margin:6px 0}.configuration-recovery a{display:inline-flex;align-items:center;min-height:44px}

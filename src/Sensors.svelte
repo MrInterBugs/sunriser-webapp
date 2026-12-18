@@ -22,6 +22,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
   import RangeGauge from './ui/RangeGauge.svelte';
   import {temperatureConfig,rangeState,monthOf} from './temperatures';
   import EditorPage from './ui/EditorPage.svelte';
+  import RefreshButton from './ui/RefreshButton.svelte';
   import DraftBar from './ui/DraftBar.svelte';
   import StateBadge from './ui/StateBadge.svelte';
   import { saveConfiguration, type Firmware, type DeviceState } from "./api";
@@ -281,7 +282,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
 </script>
 {#if active}
 <EditorPage>
- <div class="heading"><div><h1>{$t("sensors.sensors_711bf")}</h1></div><button class="secondary" onclick={refresh} disabled={busy}>{$t("sensors.refreshSensorReadings_b57a7")}</button></div>
+ <div class="heading"><div><h1>{$t("sensors.sensors_711bf")}</h1></div><RefreshButton onclick={refresh} disabled={busy} label={$t("sensors.refreshSensorReadings_b57a7")}/></div>
 
  {#if sensorState.errors.length}<p role="alert" data-testid="sensor-state-error">{sensorState.errors.map(error=>$renderText(error)).join('; ')}</p>{/if}
  {#if removalUncertain}<p class="notice" role="alert" data-testid="sensor-removal-uncertain">{$t("sensors.removalUncertain")}</p>{/if}
@@ -300,7 +301,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
    {/if}
   {/if}
  {:else}<div class="empty-state"><h2>{busy?$t("sensors.loadingSensors_9e8a1"):$t("sensors.sensorSettingsUnavailable_dd572")}</h2><p>{busy?$t("sensors.readingTheSensorCatalogueAndSavedConfiguration_5093d"):$t("sensors.useReloadSensorConfigurationToTryAgain_e241c")}</p>{#if !busy && loadReason}<p class="load-reason" data-testid="load-reason">{$renderText(loadReason)}</p>{/if}</div>{/if}<div class="form-actions"><button id="sensor-reload" class="secondary" onclick={() => reload(true)} disabled={busy}>{$t("sensors.reloadSensorConfiguration_360e6")}</button></div><p>{$t("sensors.reloadDiscardsUnsavedSensorDraftsReadingRefreshesDoNot_31fee")}</p>
-<details class="reading-details"><summary>{$t("app.readingDetails_28520")}{stale?$t("app.readbackStale_e56ed"):''}</summary> <p class:stale>{stale?$t("app.lastSnapshotStale_329af"):$t("sensors.deviceSnapshot_35538")} {$t("sensors.readingsRefreshEvery30SecondsWhileVisibleFailuresBack_2eda5")}</p></details>
+<details class="reading-details"><summary>{$t("app.readingDetails_28520")}{stale?` · ${$t("app.readbackStale_e56ed")}`:''}</summary> <p class:stale>{stale?$t("app.lastSnapshotStale_329af"):$t("sensors.deviceSnapshot_35538")} {$t("sensors.readingsRefreshEvery30SecondsWhileVisibleFailuresBack_2eda5")}</p></details>
 </section>
  {#if editor}
   {#if !editor.supported}<section class="panel"><h2>{$t("sensors.unsupportedSensorSettings_e93c5")}</h2><p>{$t("sensors.thisDeviceOrUnitFormatIsReadOnlyIts_4f855")}</p></section>
@@ -362,7 +363,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
  .threshold-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
  .threshold-pair>div { padding:12px; background:var(--sr-surface); border-radius:var(--sr-radius); min-width:0; }
  .threshold-pair label { margin-top:6px; }
- .assignments-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,240px);gap:20px;align-items:end;margin-top:20px}
+ .assignments-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,300px);gap:20px;align-items:end;margin-top:20px}
  .assignments-heading h2{margin-bottom:4px}.channel-jump{min-width:0}.jump-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.response-help{margin-top:8px}
  .sensor-response{scroll-margin-block:180px 90px}.sensor-response:focus-visible{outline:2px solid var(--sr-focus);outline-offset:5px}
  .sensor-response:focus-within{border-top-color:var(--sr-focus)}
@@ -372,7 +373,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
  .months-editor { border-block:1px solid var(--sr-line); margin-top:16px; padding:8px 0; }
  @media(max-width:1150px) { .sensor-workspace { grid-template-columns:240px minmax(0,1fr); gap:24px; } .sensor-configuration .service-fields { grid-template-columns:1fr; } }
  @media(max-width:800px) { .sensor-workspace { grid-template-columns:1fr; gap:8px; } .sensor-monitor { position:static; } .sensor-readback { gap:12px; } .sensor-thresholds { padding:12px; } .threshold-pair{grid-template-columns:minmax(0,1fr);gap:8px}.threshold-pair>div { display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,1.4fr);gap:8px;align-items:center;padding:8px; } .threshold-pair .response-enable{border:0;padding:0;gap:8px}.response-value-row{flex-wrap:nowrap;gap:4px}.response-value{flex-basis:60px;min-width:60px}.response-value-row>.check{gap:6px}.assignments-heading{grid-template-columns:minmax(0,1fr);gap:4px}.channel-jump{max-width:none} }
- .range-view{margin:8px 0 4px}.range-labels{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;color:var(--sr-muted)}.range-labels .out{color:var(--sr-error);font-weight:650}
+ .range-view{margin:8px 0 4px}.range-labels{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px;color:var(--sr-muted)}.range-labels .out{color:var(--sr-error);font-weight:650}.range-labels span:first-child,.range-labels span:last-child{white-space:nowrap}.range-labels span:nth-child(2){text-align:center}
  /* Month toggles: native checkboxes with the look of the app's secondary buttons. */
  .months-editor .sensor-months{display:flex;flex-wrap:wrap;gap:6px}
  .month{position:relative;display:inline-flex;margin:0}

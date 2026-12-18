@@ -15,6 +15,7 @@ Third-party material retains its own terms.
  import {download} from './recovery';
  import EditorPage from './ui/EditorPage.svelte';
  import ActionButton from './ui/ActionButton.svelte';
+ import RefreshButton from './ui/RefreshButton.svelte';
  let {active,busy,firmware,perform}:{active:boolean;busy:boolean;firmware:Firmware;perform:(task:()=>Promise<void>,success: UiText,failure: UiText,pending: UiText)=>Promise<boolean>}=$props();
  let info=$state<Record<string,unknown>>(),snapshot=$state<DeviceState>(),boot=$state<Record<string,unknown>>(),stale=$state(false),bootError=$state(false),failure = $state<UiText>('');
  const stateFields=$derived(snapshot as unknown as Record<string,unknown>|undefined);
@@ -26,10 +27,10 @@ Third-party material retains its own terms.
  async function log(path:'/errors'|'/log'){await perform(async()=>download(await getLog(path),path==='/errors'?'sunriser-errors.txt':'sunriser-info.txt'),source("diagnostics.logDownloaded_dddbc"),source("diagnostics.couldNotDownloadTheLocalLogTheFileMay_6b84f"),source("diagnostics.downloadingLocalLog_2bbc5"));}
 </script>
 <div hidden={!active}><EditorPage>
- <div class="heading"><div><h1>{$t("diagnostics.diagnostics_3af22")}</h1><p>{$t("diagnostics.reportedDeviceInformationAndLocalLogFiles_ca195")}</p></div><ActionButton secondary onclick={load} disabled={busy}>{$t("diagnostics.refreshDiagnostics_574ec")}</ActionButton></div>
+ <div class="heading"><div><h1>{$t("diagnostics.diagnostics_3af22")}</h1><p>{$t("diagnostics.reportedDeviceInformationAndLocalLogFiles_ca195")}</p></div><RefreshButton onclick={load} disabled={busy} label={$t("diagnostics.refreshDiagnostics_574ec")}/></div>
  <section aria-label={$t("diagnostics.deviceDiagnostics_252c3")}>
  {#if snapshot&&info}
- <p class:warning={stale}>{stale?$t("diagnostics.staleDiagnosticSnapshot_eb6a8"):$t("diagnostics.diagnosticSnapshot_c9674")} · {utc(snapshot.time)} {$t("diagnostics.refreshedOnlyOnRequest_97550")}</p>
+ <p class:warning={stale}>{stale?$t("diagnostics.staleDiagnosticSnapshot_eb6a8"):$t("diagnostics.diagnosticSnapshot_c9674")} · {timestampDisplay(utc(snapshot.time),$language)} {$t("diagnostics.refreshedOnlyOnRequest_97550")}</p>
  <div class="diagnostic-columns">
  <section><h2>{$t("diagnostics.controllerAndFirmware_0eb1f")}</h2><dl>
  {#each [[source("diagnostics.model_68c2c"),info.sunriser],[source("diagnostics.firmwareVersion_e4a5e"),info.version],[source("diagnostics.firmwareFile_2a899"),info.filename],[source("diagnostics.buildTimeUTC_ad507"),info.timestamp==null?undefined:timestampDisplay($renderText(timestampText(info.timestamp)),$language)],[source("diagnostics.description_55f8e"),info.description],[source("diagnostics.author_5fda2"),info.author],[source("diagnostics.experimentalBuild_8bbad"),info.experimental],['LAN MAC',info.mac==null?undefined:macText(info.mac)],...(firmware.wifi?[[source("diagnostics.wiFiMAC_e90f5"),info.wifi_mac==null?undefined:macText(info.wifi_mac)]]:[])] as [label,value]}<div><dt>{$renderText(label)}</dt><dd>{typeof value==='boolean'?$t(value?'diagnostics.yes':'diagnostics.no'):value==null?$t('systemsettings.notReported_98e85'):$renderText(metadataText(value))}</dd></div>{/each}

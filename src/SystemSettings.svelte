@@ -14,6 +14,7 @@ import {type UiText, errorText} from './messages.js';
  let snapshotRevision=$state(configurationRevision());
   import ClockReadout from "./ui/ClockReadout.svelte";
   import EditorPage from './ui/EditorPage.svelte';
+  import RefreshButton from './ui/RefreshButton.svelte';
   import DraftBar from './ui/DraftBar.svelte';
   import {
     readConfig,
@@ -177,9 +178,7 @@ import {type UiText, errorText} from './messages.js';
 
         <h1>{kind === "clock" ? $t("systemsettings.clockAndTimezone_798fe") : $t("help.network_53ebc")}</h1>
       </div>
-      <button class="secondary" onclick={refresh} disabled={busy}
-        >{kind==='clock'?$t('clock.refreshState'):$t('network.refreshState')}</button
-      >
+      <RefreshButton onclick={refresh} disabled={busy} label={kind==='clock'?$t('clock.refreshState'):$t('network.refreshState')}/>
     </div>
     {#if stale}<p class="stale">{$t("app.lastSnapshotStale_329af")}</p>{/if}
     {#if kind === "clock"}

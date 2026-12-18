@@ -388,8 +388,8 @@ import {type Message, type UiText, errorText} from './messages.js';
   .schedule-workspace>form { min-width:0; }
   .edit-points { display:none; }
   .schedules { color:var(--sr-ink); font-size:15px; }
-  .page-heading { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:20px 0 16px; }
-  h1 { font-size:var(--sr-title); font-weight:600; line-height:1.2; letter-spacing:-1.2px; margin:6px 0 8px; }
+  .page-heading { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:12px 0 16px; }
+  h1 { font-size:var(--sr-title); font-weight:600; line-height:1.2; letter-spacing:-1.2px; margin:4px 0 8px; }
   h2 { font-size:18px; line-height:1.4; letter-spacing:-.25px; margin:0; overflow-wrap:anywhere; }
   h3 { font-size:15px; margin:0; }
   p { margin:6px 0 0; color:var(--sr-muted); line-height:1.6; font-size:13px; }
