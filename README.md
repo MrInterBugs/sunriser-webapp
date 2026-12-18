@@ -7,7 +7,7 @@ no separate backend, cloud account or remote assets are required by the frontend
 [![Living Aquascape Overview with reference photograph, saved Daily Rhythm and reported channel outputs](docs/screenshots/overview-desktop-en.webp)](docs/screenshots/overview-desktop-en.webp)
 
 *Current application rendered from read-only SR10 readback (firmware 1.007, read on
-24 October 2026), captured on 9 November 2026. The photograph is a reference aquascape,
+24 October 2026), captured on 9 November 2026 (before the v1.008 update; the application now targets firmware 1.008). The photograph is a reference aquascape,
 not a live view; the saved lighting rhythm is separate from reported output.*
 
 ## Features
