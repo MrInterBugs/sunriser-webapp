@@ -1,19 +1,28 @@
 # Application screenshots
 
-Actual captures of the current Living Aquascape application with colour themes (source
-`8ddb57c`), rendered on 9 November 2026 with Chromium 156. Metadata, state and selected
-saved settings were read from `http://192.168.0.13` on 24 October 2026 (10:46–10:48 UTC),
+Demonstration captures of the current Living Aquascape application with colour themes
+(source `710d308`), rendered on 18 December 2026 with Chromium 156. They show a
+**demonstration setup, not a real readout**. It is based on metadata, state and selected
+saved settings read from `http://192.168.0.13` on 24 October 2026 (10:46–10:48 UTC),
 which reported **SunRiser10, firmware 1.007**. The photographs are reference aquariums,
 not live views.
 
 Controller reads were serialized with at least five seconds between requests.
 No configuration changes or output commands were sent. The application was served
 locally from recorded read responses; these captures made **no controller requests**.
-The current interface groups some saved-setting reads differently, so five read
-responses were assembled from values recorded in separate reads of the same session;
-no value was invented. State readback is fixed at **12:47:01 device-local time**.
-These are locally rendered views of captured readback, not a live monitoring
-session or physical-output validation.
+Channel names, schedules and weather settings are as recorded. To show v1.008
+features, the demonstration changes these values:
+
+- the firmware reports version 1.008 with a newer version available;
+- the temperature sensor's control is enabled with a 24.0–27.0 °C desired range
+  (the recorded sensor was inactive, so the header showed no temperature);
+- the Overview captures show a time preview at 18:30, with channel outputs taken from
+  the recorded schedules at 18:30 and the levels the controller reported for the same
+  percentages; the other pages show the recorded state at **12:47:01 device-local time**;
+- the status-LED setting, never recorded, reads as unset (off).
+
+These are locally rendered views, not a live monitoring session or physical-output
+validation.
 
 Desktop captures use a 1440×1000 viewport and include the full page. Mobile
 captures use a 390×844 viewport; Schedules is scrolled to the curve and point editor.
