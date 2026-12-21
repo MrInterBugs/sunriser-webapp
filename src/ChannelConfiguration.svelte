@@ -67,7 +67,7 @@ Third-party material retains its own terms.
  .title{display:flex;justify-content:space-between;align-items:center;gap:20px}.title h2{font-size:18px;margin:0;scroll-margin-top:16px}
  p.error{color:var(--sr-error)}
  p{font-size:13px;color:var(--sr-muted);line-height:1.6}.configuration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
- fieldset{min-width:0;border:1px solid var(--sr-line);border-radius:var(--sr-radius);padding:12px 16px}legend{padding:0 6px;font-size:14px;font-weight:600}
+ fieldset{min-width:0;margin:0;border:1px solid var(--sr-line);border-radius:var(--sr-radius);padding:12px 16px}legend{padding:0 6px;font-size:14px;font-weight:600}
 
  label{display:block;font-size:13px;margin:6px 0}select,input[type=text]{width:100%;min-width:0;min-height:44px;font-size:16px;padding:8px;background:var(--sr-input);color:var(--sr-ink);border:1px solid var(--sr-control-line);border-radius:var(--sr-radius)}.binary{display:flex;align-items:center;gap:10px;min-height:44px}.binary input{width:20px;height:20px}
  .links{display:flex;flex-wrap:wrap;gap:16px}.links a{display:flex;align-items:center;min-height:44px;font-size:14px}

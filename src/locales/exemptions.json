@@ -418,6 +418,9 @@
       "px": "CSS colour or property values passed to styles, never displayed as text."
     },
     "ui/AquariumPhotograph.svelte": {
+      "canvas": "DOM element name for the readable-image check; never displayed.",
+      "2d": "Canvas context name for the readable-image check; never displayed.",
+      "data:,": "Empty local address given to a discarded image; never displayed.",
       "desktop": "Local asset URLs and internal photo loading identifiers.",
       "p/aquascape-c-1600-f4d1fb0c.avif": "Local asset URLs and internal photo loading identifiers.",
       "p/aquascape-c-1600-871dc1eb.webp": "Local asset URLs and internal photo loading identifiers.",

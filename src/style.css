@@ -324,6 +324,16 @@ fieldset label {
 .check input {
   width: auto;
 }
+input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--sr-teal);
+}
+/* A description directly below a checkbox starts under the checkbox text and sits close to it.
+   :is() lifts this above the page-level paragraph spacing. */
+:is(main, #main-content) .check + p:not([role]) {
+  margin: -4px 0 12px;
+  padding-left: 30px;
+}
 select {
   font: inherit;
   padding: 10px;

@@ -30,8 +30,8 @@ Third-party material retains its own terms.
   .slider::-moz-range-thumb { height:18px; width:18px; border:2px solid var(--sr-surface); border-radius:50%; background:var(--sr-ink); box-shadow:0 0 0 1px var(--sr-ink); }
   .slider:disabled { opacity:.5; cursor:default; }
   .exact { display:flex; align-items:center; border:1px solid var(--sr-control-line); border-radius:var(--sr-radius); background:var(--sr-input); flex:0 0 128px; overflow:visible; }
-  .exact input { width:76px; min-height:44px; padding:8px; border:0; border-radius:var(--sr-radius); color:var(--sr-ink); background:transparent; font-size:15px; font-variant-numeric:tabular-nums; }
-  .exact span { color:var(--sr-muted); font-size:12px; padding-right:8px; }
+  .exact input { flex:1 1 0; width:0; min-width:0; min-height:44px; padding:8px; border:0; border-radius:var(--sr-radius); color:var(--sr-ink); background:transparent; font-size:15px; font-variant-numeric:tabular-nums; }
+  .exact span { white-space:nowrap; color:var(--sr-muted); font-size:12px; padding-right:8px; }
   .exact:has([aria-invalid='true']) { border-color:var(--sr-error); }
   .exact:has(:disabled) { background:var(--sr-soft); }
   input:focus-visible { outline:3px solid var(--sr-focus); outline-offset:3px; }

@@ -208,7 +208,7 @@ import {type UiText, errorText} from './messages.js';
         </p>
       </section>
     {:else}
-      <section class="panel readback"><h2>{$t("systemsettings.reportedAddresses_343af")}</h2><p>{$t("systemsettings.currentLAN_949e8")} <strong>{snapshot.lan_ip}</strong>{#if wifi} {$t("systemsettings.wiFi_de13c")} <strong>{snapshot.wifi_ip ?? $t("systemsettings.notReported_98e85")}</strong>{/if}</p><p>{$t("systemsettings.saveStoresSettingsALaterRestartCanChangeThe_538a0")}</p></section>
+      <section class="panel readback"><h2>{$t("systemsettings.reportedAddresses_343af")}</h2><p>{$t("systemsettings.currentLAN_949e8")} <strong>{snapshot.lan_ip}</strong>{#if wifi}{' '}{$t("systemsettings.wiFi_de13c")} <strong>{snapshot.wifi_ip ?? $t("systemsettings.notReported_98e85")}</strong>{/if}</p><p>{$t("systemsettings.saveStoresSettingsALaterRestartCanChangeThe_538a0")}</p></section>
     {/if}
 
     <div class="form-actions">
@@ -361,8 +361,7 @@ import {type UiText, errorText} from './messages.js';
     {#if kind === 'network'}      <section class="panel readback network-recovery" data-testid="network-recovery">
         <h2>{$t("systemsettings.connectionAndRecovery_8f4bf")}</h2>
         <p>
-          {$t("systemsettings.currentLAN_949e8")} {snapshot.lan_ip}{#if wifi}
-            {$t("systemsettings.reportedWiFiAddress_a6973")} {snapshot.wifi_ip ?? $t("systemsettings.notReported_98e85")}{/if}
+          {$t("systemsettings.currentLAN_949e8")} {snapshot.lan_ip}{#if wifi}{' '}{$t("systemsettings.reportedWiFiAddress_a6973")} {snapshot.wifi_ip ?? $t("systemsettings.notReported_98e85")}{/if}
         </p>
         <p>
           {$t("systemsettings.saveStoresNetworkSettingsALaterDeviceRestartOr_e2df8")}
@@ -399,6 +398,7 @@ import {type UiText, errorText} from './messages.js';
  .configuration-workspace { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:0 32px; align-items:start; }
  .system-page .system-editor { min-width:0; grid-column:1; }
  .system-page section.clock-command { grid-column:2; grid-row:1; background:var(--sr-surface); border-left:2px solid var(--sr-accent); padding:24px; border-radius:var(--sr-radius); }
+ .system-page :is(section.clock-command,section.network-recovery) { margin-top:8px; } /* level with the save bar beside it */
  .configuration-readback { grid-column:1; min-width:0; }
  .system-page section.network-recovery { grid-column:2; grid-row:1/3; position:sticky; top:calc(20px + var(--sr-sticky-offset,0px)); }
  .network-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start; }

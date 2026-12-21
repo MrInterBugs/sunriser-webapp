@@ -362,7 +362,7 @@ Third-party material retains its own terms.
 {/if}
 
 <style>
- .weather-reload { display:block; margin:20px 0 0; } .weather-reload p { margin-top:12px; } .weather-reload>button { flex-shrink:0; } .weather-reload p { margin:0; }
+ .weather-reload { margin:20px 0 0; } .weather-reload p { margin:8px 0 0; } .weather-workspace~p { margin-top:20px; }
  .weather-workspace { display:grid; grid-template-columns:200px minmax(0,1fr); gap:24px 32px; align-items:start; }
  .weather-profiles { grid-row:span 2; border-right:1px solid var(--sr-line); padding-right:24px; position:sticky; top:calc(100px + var(--sr-sticky-offset,0px)); }
  .weather-profiles .form-actions { display:grid; } .weather-profiles h2 { font-size:16px; }
@@ -378,7 +378,7 @@ Third-party material retains its own terms.
  .weather-commands { display:grid; grid-template-columns:1fr auto; gap:0 24px; align-items:center; }
  .weather-commands h2 { grid-column:1/-1; } .weather-commands .form-actions { margin:0; }
  @media(max-width:1100px) { .weather-assignments { grid-template-columns:repeat(2,minmax(0,1fr)); } .weather-commands { display:block; } }
- @media(max-width:800px) { .weather-workspace { grid-template-columns:1fr; gap:16px; } .weather-profiles { position:static; border:0; padding:0; display:grid; grid-template-columns:1fr; } .weather-profiles h2,.weather-profiles>p { display:none; } .weather-profiles .form-actions { display:flex; margin:8px 0; } .weather-profiles .weather-reload { margin:8px 0; } .weather-profiles .weather-reload p { font-size:12px; } .weather-channels { grid-column:1; } .weather-reload { display:block; } .weather-reload p { margin-top:12px; } .effect-switch { gap:0; justify-content:space-between; } .effect-switch button { padding:10px 5px; font-size:12px; } }
+ @media(max-width:800px) { .weather-workspace { grid-template-columns:1fr; gap:16px; } .weather-profiles { position:static; display:grid; grid-template-columns:1fr; } .weather-profiles h2,.weather-profiles>p { display:none; } .weather-profiles .form-actions { display:flex; margin:8px 0; } .weather-profiles .weather-reload { margin:8px 0; } .weather-profiles .weather-reload p { font-size:12px; } .weather-channels { grid-column:1; } .effect-switch { gap:0; justify-content:space-between; } .effect-switch button { padding:10px 5px; font-size:12px; } }
  @media(min-width:360px) and (max-width:760px) { .profile-editor .field-grid.weather-values { grid-template-columns:repeat(2,minmax(0,1fr)); } .weather-values>div:not(.wide)>label { min-height:42px; display:flex; align-items:end; } }
 .effect-switch button:hover:not(:disabled){background:var(--sr-soft);color:var(--sr-ink)}
 </style>

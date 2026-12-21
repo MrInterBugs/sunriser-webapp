@@ -579,7 +579,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
         <EditorPage>
         <div class="heading"><div><h1>{$t("app.settings_c7f73")}</h1><p>{$t("app.controllerIdentityAndDevicePreferences_603f4")}</p></div></div>
         <div class="hostname-workspace"><form class="panel settings hostname-form" onsubmit={save}>
-          <h2>{$t("app.hostname_c983a")}</h2><p class="saved-hostname">{$t("app.savedHostname_e0495")}{hostnameStale?$t("app.lastLoadedRefreshUnavailable_51d3e"):''}<strong>{persisted}</strong></p>
+          <h2>{$t("app.hostname_c983a")}</h2><p class="saved-hostname">{$t("app.savedHostname_e0495")}{hostnameStale?' '+$t("app.lastLoadedRefreshUnavailable_51d3e"):''}<strong>{persisted}</strong></p>
           <label for="device-name">{$t("app.hostname_c983a")}</label>
           <input id="device-name" name="hostname" type="text" bind:value={hostname} oninput={() => { status = ''; error = ''; }} disabled={busy} aria-describedby="name-help" aria-invalid={!valid} autocomplete="off" spellcheck="false" />
           <p id="name-help">{$t("app.use163LettersNumbersOrHyphensStartAnd_b6f89")}</p>
@@ -668,7 +668,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   .hostname-workspace { display:grid; grid-template-columns:minmax(0,560px) minmax(0,360px); gap:48px; align-items:start; margin-top:28px; }
   .hostname-workspace :global(form.hostname-form) { background:var(--sr-surface); padding:24px; border-radius:var(--sr-radius); margin:0; }
   .saved-hostname strong { display:block; font-size:26px; color:var(--sr-ink); overflow-wrap:anywhere; margin:8px 0 24px; }
-  .hostname-workspace :global(.draft-bar) { background:transparent; position:static; border-top:1px solid var(--sr-line); margin:24px 0 0; padding-top:20px; }
+  .hostname-workspace :global(.draft-bar) { background:transparent; position:static; border:0; border-top:1px solid var(--sr-line); border-radius:0; margin:24px 0 0; padding:20px 0 0; }
   .hostname-guidance { padding:20px 24px; border-left:2px solid var(--sr-line); background:var(--sr-surface); border-radius:var(--sr-radius); }
   .hostname-guidance h2 { font-size:18px; } .hostname-guidance a { display:flex; align-items:center; min-height:44px; font-size:14px; }
   @media(max-width:800px) { .hostname-workspace { grid-template-columns:1fr; gap:24px; margin-top:20px; } .hostname-workspace :global(form.hostname-form) { padding:20px 16px; } }

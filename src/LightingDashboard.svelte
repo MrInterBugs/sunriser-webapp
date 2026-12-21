@@ -136,6 +136,7 @@ Third-party material retains its own terms.
   .device-details summary span { margin-left:12px; color:var(--sr-muted); font-size:12px; }
   dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin:16px 0; }
   dt { color:var(--sr-muted); } dd { font-size:13px; }
+  .service-command>p { margin-top:12px; }
   .service-output-link { display:flex; align-items:center; min-height:44px; font-size:13px; margin-top:8px; }
   .service-configuration { background:var(--sr-surface); border:1px solid var(--sr-line); border-radius:var(--sr-radius); padding:16px 20px; margin-bottom:12px; }
   .service-workflow { display:grid; grid-template-columns:280px minmax(0,1fr); gap:32px; align-items:start; }

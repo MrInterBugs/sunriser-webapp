@@ -294,7 +294,7 @@ import {type Message, type UiText, errorText} from './messages.js';
     <div class="schedule-workspace"><aside class="channel-roster" aria-label={$t("schedules.scheduleChannels_593d6")}><h2>{$t("lightingdashboard.channels_18e03")}</h2>{#each listed as n}{@const i=n-1}{@const ch=book.channels[i]}<button type="button" aria-pressed={channel===i+1 && view!=='program'} disabled={busy} onclick={()=>{channel=i+1;if(view==='program')view='day';}}><strong><ChannelIdentity number={i+1}/></strong><span>{$renderText(modeNames[ch.manager])}{JSON.stringify(ch)!==JSON.stringify(baseline!.channels[i])?$t('common.draftSuffix'):''}</span><span class="visually-hidden">{$t("schedules.selectChannelV0_634d4",{v0: i+1})}</span></button>{/each}<UnusedChannels {listed} count={book.channels.length}/></aside><form novalidate onsubmit={save} oninput={onedit} onchange={onedit}>
       <fieldset class="editor" disabled={busy}>
         <legend class="visually-hidden">{$t("schedules.scheduleEditor_0b45b")}</legend>
-        <div class="save-bar">
+        <div class="save-bar" class:dirty={edited}>
           <div><ConfigurationNotice revision={snapshotRevision}/><StateBadge tone={edited ? 'draft' : 'neutral'}>{edited ? $t("schedules.unsavedScheduleChanges_a44b4") : $t("schedules.noUnsavedScheduleChanges_725e0")}</StateBadge><p>{$t("schedules.saveAppliesAllEditedChannelsAndPrograms_04a0c")}</p></div>
           <ActionButton type="submit" disabled={!dirty || !!errors.length || rawPending || !configurationReconciled}>{$t("schedules.saveSchedules_cb3a4")}</ActionButton>
         </div>
@@ -398,7 +398,7 @@ import {type Message, type UiText, errorText} from './messages.js';
   .reload { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0; }
   small { font-size:12px; color:var(--sr-muted); }
   .editor { border:0; padding:0; margin:0; min-width:0; }
-  .save-bar { position:sticky; top:var(--sr-sticky-offset,0px); z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border:0; background:var(--sr-canvas); }
+  .save-bar { position:sticky; top:var(--sr-sticky-offset,0px); z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 16px; border:1px solid var(--sr-line); border-radius:var(--sr-radius); background:var(--sr-canvas); } .save-bar.dirty { background:var(--sr-surface); }
   .save-bar p { font-size:12px; margin-top:4px; }
   .selectors { display:grid; grid-template-columns:minmax(160px,240px) minmax(160px,240px); gap:16px; margin:12px 0; }
   .view-switch { display:flex; gap:8px; margin:12px 0 20px; border-bottom:1px solid var(--sr-line); }
@@ -466,7 +466,7 @@ import {type Message, type UiText, errorText} from './messages.js';
     .page-heading>div:first-child { min-width:0; }
     .page-heading p { font-size:13px; }
     .reload { align-items:flex-start; max-width:none; text-align:left; }
-    .save-bar { flex-direction:column; align-items:flex-start; gap:12px; padding:12px 0; }
+    .save-bar { flex-direction:column; align-items:flex-start; gap:12px; padding:12px; }
     .selectors { grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
     .selectors>label:first-child { grid-column:auto; } .edit-points { display:flex; justify-content:flex-end; align-items:center; min-height:44px; margin-bottom:12px; font-size:13px; } .curve-editor { scroll-margin-top:16px; } .points { max-height:260px; }
     .program-picker { grid-column:1/-1; }

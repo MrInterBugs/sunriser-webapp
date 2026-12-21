@@ -1,8 +1,8 @@
 {
-  "source_commit": "112e309200e870c895f764bc59182ee5c3476016",
+  "source_commit": "8f7bce9fee72df01ab03e3311ddb8792188000f5",
   "source_directory": "sunriser-webapp-modern",
   "captured_files": 133,
-  "source_snapshot_sha256": "2ee12b3d7fdd411413b9ebcddd952e2394180e00f33881cd6c895c58d7e1672c",
+  "source_snapshot_sha256": "adb628268452ebdaf52b5079cc445ead0a0398af4023e0793e997f193f02f9e3",
   "snapshot_algorithm": "SHA-256 of sorted UTF-8 lines: <source-file SHA-256><two spaces><relative path><LF>. Scope: all src/ and public/ files, plus snapshot_extra_files. Hashes describe source inputs before standalone adaptations.",
   "snapshot_extra_files": [
     "LICENSE",
