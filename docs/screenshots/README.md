@@ -10,16 +10,13 @@ not live views.
 Controller reads were serialized with at least five seconds between requests.
 No configuration changes or output commands were sent. The application was served
 locally from recorded read responses; these captures made **no controller requests**.
-Channel names, schedules and weather settings are as recorded. To show v1.008
+Channel names, schedules, weather settings, channel outputs and the time
+(**12:47:01 device-local time**) are as recorded. To show v1.008
 features, the demonstration changes these values:
 
 - the firmware reports version 1.008 with a newer version available;
 - the temperature sensor's control is enabled with a 24.0–27.0 °C desired range
   (the recorded sensor was inactive, so the header showed no temperature);
-- the Overview captures show a time preview at 18:30, with channel outputs taken from
-  the recorded schedules at 18:30 and the levels the controller reported for the same
-  percentages; their schedule timeline still marks the real time, 12:47, because a preview
-  does not move it. The other pages show the recorded state at **12:47:01 device-local time**;
 - the status-LED setting, never recorded, reads as unset (off).
 
 These are locally rendered views, not a live monitoring session or physical-output

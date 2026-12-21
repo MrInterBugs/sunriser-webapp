@@ -7,8 +7,8 @@ no separate backend, cloud account or remote assets are required by the frontend
 [![Living Aquascape Overview with reference photograph and the daily schedule of every channel on one timeline](docs/screenshots/overview-desktop-en.webp)](docs/screenshots/overview-desktop-en.webp)
 
 *Demonstration setup, not a real readout: rendered offline on 21 December 2026 from
-SR10 settings read on 24 October 2026, with firmware 1.008, an active temperature
-sensor and a time preview added (see [the screenshot notes](docs/screenshots/README.md)).
+SR10 settings read on 24 October 2026, with firmware 1.008 and an active temperature
+sensor added (see [the screenshot notes](docs/screenshots/README.md)).
 The photograph is a reference aquascape, not a live view.*
 
 ## Features
