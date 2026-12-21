@@ -4,9 +4,9 @@ A responsive frontend for **SunRiser 8 and 10 aquarium lighting controllers**, b
 with Svelte and TypeScript. It uses the original controller’s HTTP/MessagePack API;
 no separate backend, cloud account or remote assets are required by the frontend.
 
-[![Living Aquascape Overview with reference photograph, saved Daily Rhythm and reported channel outputs](docs/screenshots/overview-desktop-en.webp)](docs/screenshots/overview-desktop-en.webp)
+[![Living Aquascape Overview with reference photograph and the daily schedule of every channel on one timeline](docs/screenshots/overview-desktop-en.webp)](docs/screenshots/overview-desktop-en.webp)
 
-*Demonstration setup, not a real readout: rendered offline on 18 December 2026 from
+*Demonstration setup, not a real readout: rendered offline on 21 December 2026 from
 SR10 settings read on 24 October 2026, with firmware 1.008, an active temperature
 sensor and a time preview added (see [the screenshot notes](docs/screenshots/README.md)).
 The photograph is a reference aquascape, not a live view.*
@@ -39,7 +39,7 @@ controller reads. Help, Diagnostics, Recovery and Lighting tools download on
 first visit and remain mounted afterwards, retaining drafts across navigation.
 The Help summary is read explicitly and warns when a verified save makes it old.
 
-<a href="docs/screenshots/overview-mobile-en.webp"><img src="docs/screenshots/overview-mobile-en.webp" width="250" alt="Mobile Overview with reference aquascape and Daily Rhythm"></a>
+<a href="docs/screenshots/overview-mobile-en.webp"><img src="docs/screenshots/overview-mobile-en.webp" width="250" alt="Mobile Overview with reference aquascape and the schedule timeline of all channels"></a>
 <a href="docs/screenshots/schedules-mobile-de.webp"><img src="docs/screenshots/schedules-mobile-de.webp" width="250" alt="German mobile schedule curve and point editor"></a>
 
 [More screenshots](docs/screenshots/README.md): colour themes, Channels, desktop/mobile

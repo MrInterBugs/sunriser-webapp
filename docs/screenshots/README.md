@@ -1,7 +1,7 @@
 # Application screenshots
 
 Demonstration captures of the current Living Aquascape application with colour themes
-(source `710d308`), rendered on 18 December 2026 with Chromium 156. They show a
+(source `ab474f4`), rendered on 21 December 2026 with Chromium 156. They show a
 **demonstration setup, not a real readout**. It is based on metadata, state and selected
 saved settings read from `http://192.168.0.13` on 24 October 2026 (10:46–10:48 UTC),
 which reported **SunRiser10, firmware 1.007**. The photographs are reference aquariums,
@@ -18,14 +18,16 @@ features, the demonstration changes these values:
   (the recorded sensor was inactive, so the header showed no temperature);
 - the Overview captures show a time preview at 18:30, with channel outputs taken from
   the recorded schedules at 18:30 and the levels the controller reported for the same
-  percentages; the other pages show the recorded state at **12:47:01 device-local time**;
+  percentages; their schedule timeline still marks the real time, 12:47, because a preview
+  does not move it. The other pages show the recorded state at **12:47:01 device-local time**;
 - the status-LED setting, never recorded, reads as unset (off).
 
 These are locally rendered views, not a live monitoring session or physical-output
 validation.
 
 Desktop captures use a 1440×1000 viewport and include the full page. Mobile
-captures use a 390×844 viewport; Schedules is scrolled to the curve and point editor.
+captures use a 390×844 viewport; Overview is scrolled to the photograph and schedule
+timeline, Schedules to the curve and point editor.
 Fonts, images and settings have finished loading. WebP compression keeps these
 images small without adding runtime assets to the application.
 
