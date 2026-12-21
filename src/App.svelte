@@ -13,25 +13,24 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   import {PWM_RAW_MAX} from "./pwm";
   import {preferredReportedAddress} from './network-address';
   import OverviewLighting from "./ui/OverviewLighting.svelte";
-  import {savedDailyPlans,loadDailyPlan,resetSavedDailyPlans,getSchedules,type ScheduleBook} from "./schedules";
+  import {savedDailyPlans,loadDailyPlans,planMissing,fixedLevelsChanged,resetSavedDailyPlans,getSchedules,type ScheduleBook} from "./schedules";
   import {configurationSaves,configurationState,configurationRevision,configurationCurrent,configurationChanged,configurationVerified,configurationReconnected,configurationConnection,rawCommandSent} from './configuration-state';
   import OperatingState from './ui/OperatingState.svelte';
+  import LiveOutput from './ui/LiveOutput.svelte';
   import {guardUnload} from './unsaved';
   import TemperatureReadout from './ui/TemperatureReadout.svelte';
   import OverrideBar from './ui/OverrideBar.svelte';
   import {temperatureConfig,loadTemperatureConfig,resetTemperatureConfig} from './temperatures';
   import {parseSensorState} from './sensors';
   import {previewStatus} from './preview';
-  // Shared by on-demand pages (chrome: Schedules and Sensors; weekcurve: Schedules and Lighting tools);
-  // kept in the main file so no page needs two files at once.
+  // Shared by on-demand pages (Schedules and Sensors); kept in the main file so no page needs two
+  // files at once. The timeline and week curve reach the main file through the Overview.
   import './ui/chrome';
-  import './weekcurve';
-  let overviewChannel=$state(1),scheduleUnsaved=$state(false);
+  let overviewOpen=$state<number>(),liveOpen=$state(false),scheduleUnsaved=$state(false);
   let labelsPhase=$state<'idle'|'loading'|'ready'|'error'>('idle');
   let hostnameStale=$state(false);
   let readingState=$state(false),visible=$state(document.visibilityState==='visible');
-  import {readChannels,savedChannels,channelLabel,listedChannels,showUnusedChannels} from './channels';
-  import UnusedChannels from './ui/UnusedChannels.svelte';
+  import {readChannels,savedChannels,listedChannels,showUnusedChannels} from './channels';
   import ChannelConfiguration from './ChannelConfiguration.svelte';
   import DevicePreferences from './DevicePreferences.svelte';
   // Each route is downloaded once and stays mounted afterwards to retain drafts.
@@ -44,8 +43,6 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   let pageErrors=$state<Partial<Record<DeferredRoute,boolean>>>({});
   let pendingPhotographs:Promise<unknown>=Promise.resolve();
   const pageTitle=(value:DeferredRoute)=>({help:source('help.helpAndGettingStarted_f0eb5'),diagnostics:source('diagnostics.diagnostics_3af22'),recovery:source('help.recovery_ea924'),'lighting-tools':source('lightingtools.lightingTools_601b5'),schedules:source('schedules.schedules_26d9d'),weather:source('weather.weather_284af'),sensors:source('sensors.sensors_711bf'),clock:source('systemsettings.clockAndTimezone_798fe'),network:source('help.network_53ebc')})[value];
-  import ChannelIdentity from './ui/ChannelIdentity.svelte';
-  import RawMeter from './ui/RawMeter.svelte';
   import EditorPage from './ui/EditorPage.svelte';
   import DraftBar from './ui/DraftBar.svelte';
   import StateBadge from './ui/StateBadge.svelte';
@@ -223,7 +220,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   $effect(()=>{
     if(!loaded||!firmware||busy||stale||!visible||$configurationState.recovery)return;
     if(identityPage()&&labelsPhase==='idle')void loadLabels();
-    else if(route==='index'&&!$savedDailyPlans[overviewChannel])void readDaily();
+    else if(route==='index'&&allChannels.some(n=>planMissing($savedDailyPlans[n])))void readPlans();
   });
   function recoveryChanged(outcome:'acknowledged'|'uncertain'){configurationChanged(outcome);invalidateConfiguration();}
   async function loadLabels(refresh=false){
@@ -232,10 +229,10 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     try{savedChannels.set(await readChannels(firmware.pwm_count,refresh));labelsPhase='ready';}
     catch{labelsPhase='error';}finally{end();}
   }
-  async function readDaily(refresh=false){
+  const allChannels=$derived(Array.from({length:firmware?.pwm_count??0},(_,i)=>i+1));
+  async function readPlans(refresh=false){
     if(!firmware||$configurationState.recovery||!begin())return;
-    const selected=overviewChannel;
-    try{await loadDailyPlan(selected,refresh);}catch{/* Per-channel saved-plan error is displayed locally. */}finally{end();}
+    try{await loadDailyPlans(allChannels,refresh);}catch{/* Each channel shows its own error. */}finally{end();}
   }
   // Header temperatures: the limits of the sensors the controller reports, read once through the
   // shared configuration cache (no extra polling; values come from the regular state reading).
@@ -269,7 +266,6 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   }
   // Unused channels leave the Overview unless they are currently lit.
   const overviewListed=$derived(firmware?listedChannels($savedChannels,firmware.pwm_count,$showUnusedChannels,n=>Number(snapshot?.pwms[String(n)])>0):[]);
-  $effect(()=>{const listed=overviewListed;if(listed.length&&!listed.includes(overviewChannel))untrack(()=>overviewChannel=listed[0]);});
   // Routine reads and progress stay in the status region for screen readers but are not shown on
   // screen; the outcome of something the user did is shown briefly in the activity note.
   const ROUTINE=new Set(["app.deviceLoaded_eb386","app.stateRefreshed_0e050","app.serviceSettingsLoaded_aa5d1","help.configuredStateReadFromController_988c9","weather.weatherLoaded_9a15a","schedules.schedulesLoaded_bb031","lightingtools.lightingSettingsLoaded_d631a","systemsettings.v0SettingsLoaded_41a17","sensors.sensorConfigurationLoaded_de09a","channelconfiguration.channelConfigurationLoaded_3cfd3","weatherruntime.weatherRuntimeReadFromController_6b4fc","devicepreferences.devicePreferencesLoaded_fa205","diagnostics.diagnosticsReadFromController_0e7c9"]);
@@ -393,7 +389,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     if (value.timewarp !== undefined || value.timewarp_at !== undefined) { expectPreviewChange = true; previewEnded = false; }
     try {
       // Even an unconfirmed raw command may have changed a fixed channel's stored value.
-      try { await putState(value); } finally { if (value.pwms) rawCommandSent(Object.keys(value.pwms).map(Number)); }
+      try { await putState(value); } finally { if (value.pwms) { const sent = Object.keys(value.pwms).map(Number); rawCommandSent(sent); fixedLevelsChanged(sent); } }
       await readState();
       status = value.timewarp_at !== undefined
         ? source("preview.commandAcknowledged")
@@ -546,18 +542,9 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
           <div><h1>{$t("app.overview_0efc2")}</h1></div>
           <RefreshButton onclick={() => refresh()} disabled={busy} label={$t("app.refreshState_0a7bf")}/>
         </div>
-        <OverviewLighting {firmware} {snapshot} hostname={persisted} {hostnameStale} {stale} {busy} unverified={!!$configurationState.recovery} plan={$savedDailyPlans[overviewChannel]} onretry={()=>readDaily(true)} bind:selected={overviewChannel} channels={overviewListed} unsaved={scheduleUnsaved}/>
-        <div class="monitor-workspace living-monitor"><section class="overview-outputs" aria-labelledby="channels-title">
-          <div class="overview-top"><h2 id="channels-title">{$t("app.reportedChannelOutput_656b2")}</h2><span>{$t("app.rawCounts_d9b8b")}</span></div>
-          <ol class="channels">
-            {#each overviewListed as channel}
-              <li data-testid="channel"><button type="button" class="output-select" aria-pressed={overviewChannel===channel} onclick={()=>overviewChannel=channel}><span class="output-name"><ChannelIdentity number={channel}/></span><strong>{snapshot.pwms[String(channel)]}</strong><span class="visually-hidden">{$t("app.inspectV0ChannelV1SavedSchedule_327d9",{v0: channelLabel($savedChannels[channel-1],$language)?channelLabel($savedChannels[channel-1],$language)+' · ':'',v1: channel})}</span></button><RawMeter value={snapshot.pwms[String(channel)]} {stale}/></li>
-            {/each}
-          </ol>
-          <div class="output-footnotes"><p class="meter-key">{$t("app.reportedRawCountsNotBrightnessPercentagesMeterReference0_26f24")}</p><UnusedChannels listed={overviewListed} count={firmware.pwm_count}/></div>
-          <div class="overview-links"><a href="#channels">{$t("app.openChannelControls_7799e")} <span aria-hidden="true">→</span></a><a href="#schedules">{$t("app.editSchedules_8a533")} <span aria-hidden="true">→</span></a><a href="#help">{$t("app.gettingStartedAndHelp_915dc")} <span aria-hidden="true">→</span></a></div>
-        </section>
-        <OperatingState {snapshot} {stale} loading={readingState}/></div>
+        <OverviewLighting {firmware} {snapshot} hostname={persisted} {hostnameStale} {stale} {busy} unverified={!!$configurationState.recovery} plans={$savedDailyPlans} clock={deviceClock} onretry={()=>readPlans(true)} bind:open={overviewOpen} listed={overviewListed} unsaved={scheduleUnsaved}/>
+        <LiveOutput {snapshot} {stale} channels={overviewListed} count={firmware.pwm_count} minute={deviceClock?.minute} bind:open={liveOpen}/>
+        <OperatingState {snapshot} {stale} loading={readingState}/>
         <section class="overview-details" aria-label={$t("app.deviceState_a8de1")}>
           <h2>{$t("app.controller_a36a5")}</h2>
           <dl class="facts">
@@ -601,7 +588,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     {#if loaded && firmware && snapshot}
       {#if pages['lighting-tools']}{@const LightingTools=pages['lighting-tools']}<LightingTools active={route === 'lighting-tools'} {busy} {firmware} {snapshot} {readAt} {previewEnded} {stale} {previewBook} {previewPhase} nowMinute={deviceClock?.minute} feedback={$renderText(error)} {perform} {command} refresh={()=>refresh()} readback={async()=>{try{await readState();}catch(e){uncertain();throw e;}}} onedit={clearFeedback}/>{/if}
       {#if pages.diagnostics}{@const Diagnostics=pages.diagnostics}<Diagnostics active={route === 'diagnostics'} {busy} {firmware} {perform}/>{/if}
-      {#if pages.recovery}{@const Recovery=pages.recovery}<Recovery active={route === 'recovery'} {busy} {firmware} {perform} firmwareNew={snapshot?.firmware_new===true} onconfigurationchange={recoveryChanged} onread={(next:DeviceState, info:Firmware, name:string) => { ++revision; snapshot=next; firmware=info; configurationVerified(); if(hostname===persisted){hostname=name;hostnameRevision=configurationRevision();} persisted=name; hostnameStale=false;stale=false; overviewChannel=Math.min(overviewChannel,info.pwm_count); invalidateConfiguration(); }} />{/if}
+      {#if pages.recovery}{@const Recovery=pages.recovery}<Recovery active={route === 'recovery'} {busy} {firmware} {perform} firmwareNew={snapshot?.firmware_new===true} onconfigurationchange={recoveryChanged} onread={(next:DeviceState, info:Firmware, name:string) => { ++revision; snapshot=next; firmware=info; configurationVerified(); if(hostname===persisted){hostname=name;hostnameRevision=configurationRevision();} persisted=name; hostnameStale=false;stale=false; invalidateConfiguration(); }} />{/if}
       {#if pages.clock}{@const Clock=pages.clock}<Clock feedback={$renderText(error)} active={route === 'clock'} kind="clock" {busy} {firmware} {snapshot} {stale} {perform} {command} refresh={() => refresh()} onedit={clearFeedback} />{/if}
       {#if pages.network}{@const Network=pages.network}<Network feedback={$renderText(error)} active={route === 'network'} kind="network" {busy} {firmware} {snapshot} {stale} {perform} {command} refresh={() => refresh()} onedit={clearFeedback} />{/if}
     {/if}
@@ -646,25 +633,12 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   .connection p { font-size:14px; line-height:1.7; color:var(--sr-muted); margin-bottom:20px; }
   .connection-mark { font-size:48px; color:var(--sr-teal); margin-bottom:24px; }
   main:focus { outline:none; }
-  .monitor-workspace { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:40px; align-items:start; margin-top:28px; }
-  .overview-top { display:flex; justify-content:space-between; gap:16px; align-items:baseline; margin-bottom:12px; }
-  .overview-top h2 { margin:0; font-size:18px; } .overview-top>span { font-size:13px; color:var(--sr-muted); }
-  .overview-outputs :global(.channels) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px; margin:0; }
-  .overview-outputs :global(.channels li) { display:grid; grid-template-columns:minmax(86px,1.3fr) minmax(28px,1fr) 88px; align-items:center; gap:12px; padding:22px 0; }
-  .overview-outputs :global(.raw-meter) { margin:0; } .overview-outputs :global(.channels strong) { text-align:right; color:var(--sr-ink); font:500 23px var(--sr-mono); letter-spacing:-1px; }
-  .overview-outputs :global(.meter-key) { font-size:12px; margin:12px 0 0; }
-  /* Meter key left, unused-channel note right; they wrap onto two lines when narrow. */
-  .output-footnotes { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 24px; margin-top:12px; }
-  .output-footnotes :global(.meter-key), .output-footnotes :global(.unused-channels) { margin:0; }
-  .overview-links { display:flex; flex-wrap:wrap; gap:8px 24px; }
-  .overview-links a { min-height:44px; display:flex; align-items:center; gap:12px; font-size:14px; font-weight:600; }
   .overview-details { margin-top:18px; padding-top:16px; border-top:1px solid var(--sr-line); }
   .overview-details :global(h2) { font-size:15px; }
   .overview-details :global(.facts) { grid-template-columns:1fr 1fr 1.7fr .7fr 1fr; gap:16px; }
   .overview-details :global(dd) { font-size:13px; font-weight:500; }
   .utc-offset { margin-left:8px; font-size:12px; font-weight:400; color:var(--sr-muted); white-space:nowrap; }
-  @media(max-width:1200px) { .monitor-workspace { grid-template-columns:minmax(0,1fr) 250px; gap:24px; } .overview-outputs :global(.channels) { grid-template-columns:1fr; } }
-  @media(max-width:800px) { .monitor-workspace { grid-template-columns:1fr; gap:24px; margin-top:20px; } .overview-outputs :global(.channels li) { padding:15px 0; } .overview-details :global(.facts) { grid-template-columns:1fr 1fr; } .overview-details :global(.facts > div:nth-child(3)) { grid-column:1/-1; } }
+  @media(max-width:800px) { .overview-details :global(.facts) { grid-template-columns:1fr 1fr; } .overview-details :global(.facts > div:nth-child(3)) { grid-column:1/-1; } }
   .hostname-workspace { display:grid; grid-template-columns:minmax(0,560px) minmax(0,360px); gap:48px; align-items:start; margin-top:28px; }
   .hostname-workspace :global(form.hostname-form) { background:var(--sr-surface); padding:24px; border-radius:var(--sr-radius); margin:0; }
   .saved-hostname strong { display:block; font-size:26px; color:var(--sr-ink); overflow-wrap:anywhere; margin:8px 0 24px; }
@@ -674,7 +648,6 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   @media(max-width:800px) { .hostname-workspace { grid-template-columns:1fr; gap:24px; margin-top:20px; } .hostname-workspace :global(form.hostname-form) { padding:20px 16px; } }
 
 
-  .living-monitor{display:block}.living-monitor .overview-outputs{min-width:0}
   .reconnect-notice{font-size:12px;line-height:1.5;color:var(--sr-muted);margin:8px 0 16px;max-width:95ch}
   .configuration-recovery{border-left:2px solid var(--sr-accent);padding:10px 14px;background:var(--sr-surface);font-size:13px;margin-bottom:12px}.configuration-recovery p{font-size:12px;margin:6px 0}.configuration-recovery a{display:inline-flex;align-items:center;min-height:44px}
   .label-status{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--sr-muted);margin-bottom:8px}.label-status p{margin:0}

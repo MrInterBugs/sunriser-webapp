@@ -255,6 +255,10 @@ export function invalidateSavedConfiguration() {
 export function acceptSavedConfiguration(values: Record<string, unknown>) {
   for (const [key,value] of Object.entries(values)) savedConfiguration.set(key, structuredClone(value));
 }
+/** Settings the controller may have changed itself: the next saved read asks for them again. */
+export function forgetSavedConfiguration(keys: string[]) {
+  for (const key of keys) savedConfiguration.delete(key);
+}
 export function readSavedConfiguration(keys: string[], refresh = false): Promise<Record<string, unknown>> {
   const requested=[...new Set(keys)], epoch=configurationEpoch;
   const signature=JSON.stringify([epoch,refresh,[...requested].sort()]);

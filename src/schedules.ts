@@ -6,7 +6,7 @@ import {type Message, MessageError, source} from './messages.js';
  * Upstream: https://github.com/LEDaquaristik/sunriser
  * Adapted for this frontend in 2026; see LICENSING.md and LICENSE.
  */
-import { readSavedConfiguration, saveConfiguration, type Firmware } from "./api.js";
+import { forgetSavedConfiguration, readSavedConfiguration, saveConfiguration, type Firmware } from "./api.js";
 import { parseStoredJson } from "./stored-json.js";
 import {writable,get} from 'svelte/store';
 export interface Point {
@@ -308,61 +308,85 @@ export interface DailyPlanState {
   channel?:ScheduleChannel;
   /** Weekly channels only: the distinct non-deleted programs their slots reference. */
   programs?:WeeklyProgram[];
-}
-/** Slots are Sunday=0..Saturday=6, default=7; a zero weekday slot falls back to the default. */
-export function weeklyProgramFor(plan:DailyPlanState|undefined,weekday:number):WeeklyProgram|undefined{
-  const week=plan?.channel?.week;
-  if(plan?.channel?.manager!==2||!week||!Number.isInteger(weekday)||weekday<0||weekday>6)return;
-  const id=week[weekday]||week[7];
-  return plan.programs?.find(p=>p.id===id);
+  /** Fixed channels only: the saved output level, 0..1000 for 0..100 %. */
+  fixed?:number;
 }
 export const savedDailyPlans=writable<Record<number,DailyPlanState>>({});
 let dailyEpoch=0;
-const pendingDaily=new Map<number,Promise<ScheduleChannel>>();
-export function resetSavedDailyPlans(){dailyEpoch++;pendingDaily.clear();savedDailyPlans.set({});}
+export function resetSavedDailyPlans(){dailyEpoch++;savedDailyPlans.set({});}
+/** Not read yet. A failed channel waits for an explicit retry; a fixed channel also needs its level. */
+export const planMissing=(plan?:DailyPlanState)=>!plan||plan.phase==='ready'&&plan.channel?.manager===3&&plan.fixed===undefined;
+/** A raw output command also saves the level of a fixed channel, so its last read level is out of date. */
+export function fixedLevelsChanged(channels:number[]){
+  forgetSavedConfiguration(channels.map(n=>`pwm#${n}#fixed`));
+  savedDailyPlans.update(all=>Object.fromEntries(Object.entries(all).map(([n,plan])=>[n,channels.includes(Number(n))&&plan.fixed!==undefined?{...plan,fixed:undefined}:plan])));
+}
 const weeklyPrograms=(book:ScheduleBook,channel:ScheduleChannel):WeeklyProgram[]=>
   [...new Set(channel.week)].flatMap(id=>{const p=book.programs.find(q=>q.id===id);return p&&!validateCurve(p.points).length?[{id,name:p.name,points:clone(p.points)}]:[];});
 function publishScheduleBook(book:ScheduleBook,changed?:Set<number>){
-  savedDailyPlans.update(previous=>({...previous,...Object.fromEntries(book.channels.flatMap((channel,i)=>changed&&!changed.has(i+1)?[]:[[i+1,{phase:channel.manager===1&&validateCurve(channel.points).length?'error':'ready',channel:clone(channel),...(channel.manager===2?{programs:weeklyPrograms(book,channel)}:{})}]]))}));
+  savedDailyPlans.update(previous=>({...previous,...Object.fromEntries(book.channels.flatMap((channel,i)=>changed&&!changed.has(i+1)?[]:[[i+1,{phase:channel.manager===1&&validateCurve(channel.points).length?'error':'ready',channel:clone(channel),...(channel.manager===2?{programs:weeklyPrograms(book,channel)}:{}),...(channel.manager===3?{fixed:previous[i+1]?.fixed}:{})}]]))}));
 }
-/** One selected channel, through the same bounded configuration reader as the editor.
- * Mode, daily curve and weekly slots share one read; weekly channels then read only
- * the programmes their slots reference. Other channels and drafts are never requested. */
-export function loadDailyPlan(number:number,refresh=false):Promise<ScheduleChannel>{
-  if(!Number.isInteger(number)||number<1||number>10) return Promise.reject(new MessageError(source("schedules.invalidChannel_f48c8")));
-  const existing=get(savedDailyPlans)[number];
-  if(!refresh&&existing?.phase==='ready'&&existing.channel)return Promise.resolve(clone(existing.channel));
-  const pending=pendingDaily.get(number);if(pending)return pending.then(clone);
-  const epoch=dailyEpoch;
-  savedDailyPlans.update(all=>({...all,[number]:{...existing,phase:'loading'}}));
-  const task=(async()=>{
-    try{
-      const keys=[`pwm#${number}#manager`,`dayplanner#marker#${number}`,`weekplanner#programs#${number}`];
-      const values=await readSavedConfiguration(keys,refresh),manager=values[keys[0]]??0;
-      if(!integer(manager,4))throw new MessageError(source("schedules.invalidChannelPlan_17ece"));
-      const channel:ScheduleChannel={manager,points:manager===1?fromFlat(values[keys[1]]):[],week:[]};
-      if(manager===1&&validateCurve(channel.points).length)throw new MessageError(source("schedules.invalidDailyPoints_55861"));
-      let programs:WeeklyProgram[]|undefined;
-      if(manager===2){
-        const week=values[keys[2]]??Array(8).fill(0);
-        if(!Array.isArray(week)||week.length!==8||week.some(id=>!integer(id,65535)))throw new MessageError(source("schedules.invalidChannelPlan_17ece"));
-        channel.week=week as number[];
-        const ids=[...new Set(channel.week)].filter(id=>id!==0);
-        const details=ids.length?await readSavedConfiguration(ids.flatMap(id=>[`programs#setup#${id}#name`,`programs#setup#${id}#marker`,`programs#setup#${id}#deleted`]),refresh):{};
-        programs=ids.flatMap(id=>{
-          const name=details[`programs#setup#${id}#name`],deleted=details[`programs#setup#${id}#deleted`];
-          if(deleted===true||typeof name!=='string')return [];
-          const points=fromFlat(details[`programs#setup#${id}#marker`]);
-          if(validateCurve(points).length)throw new MessageError(source("schedules.invalidDailyPoints_55861"));
-          return [{id,name,points}];
-        });
-      }
-      if(epoch!==dailyEpoch)throw new MessageError(source("schedules.obsoleteDailyPlan_5f4cb"));
-      savedDailyPlans.update(all=>({...all,[number]:{phase:'ready',channel:clone(channel),...(programs?{programs}:{})}}));
-      return channel;
-    }catch(error){
-      if(epoch===dailyEpoch)savedDailyPlans.update(all=>({...all,[number]:{...existing,phase:'error'}}));
-      throw error;
-    }finally{if(epoch===dailyEpoch)pendingDaily.delete(number);}
-  })();pendingDaily.set(number,task);return task.then(clone);
+/** The saved plans of several channels, through the same bounded configuration reader as the editor.
+ * One read of at most 15 settings returns every channel's mode and, in its free places, the first
+ * daily curves; a second returns only what the modes still need. Only programmes in use are read.
+ * Each channel is published as soon as its own values are known, and one unreadable channel does
+ * not affect the others. Nothing already saved in the session cache is requested again. */
+export async function loadDailyPlans(numbers:number[],refresh=false):Promise<void>{
+  if(numbers.some(n=>!Number.isInteger(n)||n<1||n>10))throw new MessageError(source("schedules.invalidChannel_f48c8"));
+  const before=get(savedDailyPlans),wanted=[...new Set(numbers)].filter(n=>refresh||planMissing(before[n])||before[n].phase!=='ready');
+  if(!wanted.length)return;
+  const epoch=dailyEpoch,open=new Set(wanted);
+  const publish=(n:number,plan:DailyPlanState)=>{open.delete(n);savedDailyPlans.update(all=>({...all,[n]:plan}));};
+  const attempt=(n:number,build:()=>DailyPlanState)=>{let plan:DailyPlanState;try{plan=build();}catch{plan={...before[n],phase:'error'};}publish(n,plan);};
+  const read=async(keys:string[])=>{
+    const values=keys.length?await readSavedConfiguration(keys,refresh):{};
+    if(epoch!==dailyEpoch)throw new MessageError(source("schedules.obsoleteDailyPlan_5f4cb"));
+    return values;
+  };
+  savedDailyPlans.update(all=>({...all,...Object.fromEntries(wanted.map(n=>[n,{...before[n],phase:'loading' as const}]))}));
+  try{
+    const early=wanted.slice(0,15-wanted.length);
+    const values=await read([...wanted.map(n=>`pwm#${n}#manager`),...early.map(n=>`dayplanner#marker#${n}`)]);
+    const mode=(n:number)=>values[`pwm#${n}#manager`]??0;
+    const daily=(n:number)=>attempt(n,()=>{
+      const points=fromFlat(values[`dayplanner#marker#${n}`]);
+      if(validateCurve(points).length)throw new MessageError(source("schedules.invalidDailyPoints_55861"));
+      return {phase:'ready',channel:{manager:1,points,week:[]}};
+    });
+    const later:string[]=[];
+    for(const n of wanted){
+      const manager=mode(n);
+      if(manager===1){if(early.includes(n))daily(n);else later.push(`dayplanner#marker#${n}`);}
+      else if(manager===2)later.push(`weekplanner#programs#${n}`);
+      else if(manager===3)later.push(`pwm#${n}#fixed`);
+      else attempt(n,()=>{if(!integer(manager,4))throw new MessageError(source("schedules.invalidChannelPlan_17ece"));return {phase:'ready',channel:{manager,points:[],week:[]}};});
+    }
+    Object.assign(values,await read(later));
+    for(const n of [...open]){
+      if(mode(n)===1)daily(n);
+      if(mode(n)===3)attempt(n,()=>{
+        const fixed=values[`pwm#${n}#fixed`]??0;
+        if(!integer(fixed,65535))throw new MessageError(source("schedules.invalidChannelPlan_17ece"));
+        return {phase:'ready',channel:{manager:3,points:[],week:[]},fixed};
+      });
+    }
+    const weeks=new Map<number,number[]>();
+    for(const n of open){
+      const week=values[`weekplanner#programs#${n}`]??Array(8).fill(0);
+      if(Array.isArray(week)&&week.length===8&&week.every(id=>integer(id,65535)))weeks.set(n,week as number[]);
+      else publish(n,{...before[n],phase:'error'});
+    }
+    const ids=(week:number[])=>[...new Set(week)].filter(id=>id!==0);
+    const details=await read(ids([...weeks.values()].flat()).flatMap(id=>[`programs#setup#${id}#name`,`programs#setup#${id}#marker`,`programs#setup#${id}#deleted`]));
+    for(const [n,week] of weeks)attempt(n,()=>({phase:'ready',channel:{manager:2,points:[],week},programs:ids(week).flatMap(id=>{
+      const name=details[`programs#setup#${id}#name`];
+      if(details[`programs#setup#${id}#deleted`]===true||typeof name!=='string')return [];
+      const points=fromFlat(details[`programs#setup#${id}#marker`]);
+      if(validateCurve(points).length)throw new MessageError(source("schedules.invalidDailyPoints_55861"));
+      return [{id,name,points}];
+    })}));
+  }catch(error){
+    if(epoch===dailyEpoch)for(const n of [...open])publish(n,{...before[n],phase:'error'});
+    throw error;
+  }
 }

@@ -6,18 +6,16 @@ Upstream: https://github.com/LEDaquaristik/sunriser
 Frontend adaptation (2026); see LICENSING.md and LICENSE.
 Third-party material retains its own terms.
 -->
-<script lang="ts" module>
- let instances=0;
-</script>
 <script lang="ts">
  import {onMount,untrack} from 'svelte';
  import {t,language} from '../i18n';
  import type {DeviceState} from '../api';
  import {previewStatus,clockText,parseClock,secondsLeft,minutesLeft,clampMinute,PREVIEW_SECONDS} from '../preview';
- import {levelAt,type ScheduleBook} from '../schedules';
+ import type {ScheduleBook} from '../schedules';
+ import {plannedDay} from '../timeline';
  import {savedChannels,channelLabel,channelColor} from '../channels';
- import {weekCurve,weekLevel,WEEK_DAYS,DAY} from '../weekcurve';
  import ActionButton from './ActionButton.svelte';
+ import ScheduleTimeline from './ScheduleTimeline.svelte';
  // The time is a local draft until the user starts the preview. While a preview runs, a new
  // time is sent once the user stops moving (latest wins, one request at a time).
  // The timeline draws the saved plan of every daily or weekly channel (weekly: today's programme)
@@ -53,21 +51,12 @@ Third-party material retains its own terms.
  });
  const start=()=>{if(valid){commitText();void command({timewarp_at:parseClock(text)!});}};
  const keyText=(e:KeyboardEvent)=>{if(e.key==='Enter'){e.preventDefault();commitText();}};
- // Today's weekday slot (Monday first) from the controller's own date.
- const slot=$derived.by(()=>{const local=snapshot.time+(snapshot.utc_offset??0)*60;return WEEK_DAYS.indexOf(new Date(local*1000).getUTCDay() as typeof WEEK_DAYS[number]);});
- const lanes=$derived.by(()=>{
-  if(!book)return [];
-  return book.channels.map((ch,i)=>({n:i+1,ch})).filter(({ch})=>ch.manager===1||ch.manager===2).map(({n,ch})=>{
-   const label=channelLabel($savedChannels[n-1],$language)||$t('preview.channel',{v0:n}),color=channelColor($savedChannels[n-1])??'var(--sr-accent)';
-   const curve=ch.manager===2?weekCurve(ch.week,book!.programs):undefined;
-   const level=curve?(m:number)=>weekLevel(curve,slot*DAY+m):(m:number)=>levelAt(ch.points,m);
-   return {n,label,color,level,weekly:ch.manager===2,empty:!!curve&&!curve.days[slot]?.program};
-  });
- });
- const STEPS=144;
- // One gradient per lane (no seams between steps); ids are unique per instance.
- const uid=`preview-${instances++}`;
- const pct=(m:number)=>`${m/1440*100}%`;
+ // The controller's own weekday (a time preview warps localtime, never time and utc_offset).
+ const weekday=$derived(new Date((snapshot.time+(snapshot.utc_offset??0)*60)*1000).getUTCDay());
+ const lanes=$derived((book?.channels??[]).flatMap((ch,i)=>{
+  const day=ch.manager===1||ch.manager===2?plannedDay(ch,book!.programs,weekday):undefined;
+  return day?[{n:i+1,label:channelLabel($savedChannels[i],$language)||$t('preview.channel',{v0:i+1}),color:channelColor($savedChannels[i])??'var(--sr-accent)',day}]:[];
+ }));
  const mmss=(s:number)=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
  const RING=2*Math.PI*20;
  const sending=$derived(live&&minute!==status.minute);
@@ -98,19 +87,9 @@ Third-party material retains its own terms.
   {#if !valid}<p class="error" role="alert">{$t('preview.timeInvalid')}</p>{/if}
   <p class="caption">{sending?$t('preview.sending',{v0:clockText(minute)}):live?$t('preview.liveNote'):$t('preview.localOnly')}</p>
  </div>
- <div class="timeline" class:single={!lanes.length}>
-  {#if lanes.length}<ul class="names" aria-hidden="true">{#each lanes as lane (lane.n)}<li><i style:background={lane.color}></i><span>{lane.label}</span>{#if lane.weekly}<small>{lane.empty?$t('preview.laneNoProgram'):$t('preview.laneToday')}</small>{/if}</li>{/each}</ul>{/if}
-  <div class="track">
-   {#each lanes as lane (lane.n)}<div class="lane"><span class="lane-name" aria-hidden="true"><i style:background={lane.color}></i>{lane.label}{#if lane.weekly}<span class="when">· {lane.empty?$t('preview.laneNoProgram'):$t('preview.laneToday')}</span>{/if}</span><svg viewBox="0 0 {STEPS} 1" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="{uid}-{lane.n}">{#each Array.from({length:STEPS},(_,i)=>i) as i}<stop offset={(i+.5)/STEPS} stop-color={lane.color} stop-opacity={0.07+lane.level((i+.5)*10)/100*0.93}/>{/each}</linearGradient></defs><rect x="0" y="0" width={STEPS} height="1" fill="url(#{uid}-{lane.n})"/></svg></div>{:else}<div class="lane blank" aria-hidden="true"></div>{/each}
-   {#if nowMinute!==undefined}<span class="now" class:quiet={Math.abs(nowMinute-minute)<45||(live&&Math.abs(nowMinute-status.minute!)<45)} style:left={pct(nowMinute)} aria-hidden="true"><small>{$t('preview.now')}</small></span>{/if}
-   {#if sending}<span class="led" style:left={pct(status.minute!)} aria-hidden="true"></span>{/if}
-   <span class="playhead" class:solid={live&&!sending} style:left={pct(minute)} aria-hidden="true"><small>{clockText(minute)}</small></span>
-   <input class="scrub" type="range" min="0" max="1439" step="1" value={minute} aria-label={$t('preview.timeSlider')} aria-valuetext={clockText(minute)} oninput={e=>choose(e.currentTarget.valueAsNumber)} />
-  </div>
-  <div class="axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
- </div>
+ <ScheduleTimeline rows={lanes} {minute} {nowMinute} label={$t('preview.timeSlider')} onchoose={choose} solid={live&&!sending} ledMinute={sending?status.minute:undefined}/>
  {#if laneNote}<p class="lane-note">{laneNote}</p>{/if}
- {#if lanes.length}<div class="levels"><p class="levels-title">{$t('preview.levels',{v0:clockText(minute)})}</p><ul>{#each lanes as lane (lane.n)}{@const v=Math.round(lane.level(minute))}<li><i style:background={lane.color} aria-hidden="true"></i><span>{lane.label}</span><b class="bar" aria-hidden="true"><b style:width={`${v}%`} style:background={lane.color}></b></b><strong>{v}%</strong></li>{/each}</ul></div>{/if}
+ {#if lanes.length}<div class="levels"><p class="levels-title">{$t('preview.levels',{v0:clockText(minute)})}</p><ul>{#each lanes as lane (lane.n)}{@const v=Math.round(lane.day.level(minute))}<li><i style:background={lane.color} aria-hidden="true"></i><span>{lane.label}</span><b class="bar" aria-hidden="true"><b style:width={`${v}%`} style:background={lane.color}></b></b><strong>{v}%</strong></li>{/each}</ul></div>{/if}
  <div class="actions">
   {#if live}
    <ActionButton disabled={busy||stale} onclick={()=>command({timewarp_at:status.minute!})}>{$t('preview.extend')}</ActionButton>
@@ -148,30 +127,7 @@ Third-party material retains its own terms.
  .clock input[aria-invalid=true]{border-color:var(--sr-error)}
  .caption{margin:0;font-size:12px;color:var(--sr-muted);text-align:center}
  .error{margin:0;font-size:13px;color:var(--sr-error)}
- .timeline{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr);column-gap:16px;margin:26px 0 4px}
- .timeline.single{grid-template-columns:minmax(0,1fr)}
- .names{grid-row:1;list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}
- .names li{display:flex;align-items:center;gap:6px;height:14px;min-width:0;font-size:11px;font-weight:600;color:var(--sr-ink);white-space:nowrap}
- .names span{overflow:hidden;text-overflow:ellipsis}.names small{flex:none;font-size:10px;font-weight:500;color:var(--sr-muted)}
- i{flex:none;display:inline-block;width:7px;height:7px;border-radius:50%}
- .track{position:relative;grid-row:1;display:grid;gap:4px;align-content:start}
- .single .track{grid-column:1}
- .lane{position:relative;height:14px}.lane svg{display:block;width:100%;height:100%;border-radius:2px;background:var(--sr-input)}
- .lane.blank{height:34px;border-radius:2px;background:var(--sr-input)}
- .lane-name{display:none}.lane-name .when{margin-left:.35em;font-weight:500;color:var(--sr-muted)}
- .axis{grid-column:2;display:flex;justify-content:space-between;margin-top:10px;font:11px var(--sr-mono);color:var(--sr-muted)}
- .single .axis{grid-column:1}
- .now,.playhead,.led{position:absolute;top:-6px;bottom:-6px;width:0;pointer-events:none}
- .now{border-left:1px dotted var(--sr-muted)}.now small{position:absolute;top:-16px;left:0;transform:translateX(-50%);font:600 9px var(--sr-font);letter-spacing:.08em;text-transform:uppercase;color:var(--sr-muted)}.now.quiet small{display:none}
- .led{border-left:2px solid var(--sr-accent);opacity:.75}
- .playhead{z-index:2;border-left:2px dashed var(--sr-ink)}
- .playhead small{position:absolute;top:-24px;left:0;transform:translateX(-50%);padding:1px 6px;border:1px dashed var(--sr-ink);border-radius:var(--sr-radius);background:var(--sr-surface);font:600 11px var(--sr-mono);white-space:nowrap}
- .playhead::after{content:'';position:absolute;bottom:-7px;left:-7px;width:12px;height:12px;border:2px solid var(--sr-ink);border-radius:50%;background:var(--sr-surface)}
- .playhead.solid{border-left:2px solid var(--sr-accent);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--sr-accent) 65%,transparent))}
- .playhead.solid small{border:1px solid var(--sr-accent);background:var(--sr-accent);color:var(--sr-action-ink)}
- .playhead.solid::after{border:0;background:var(--sr-accent)}
- .scrub{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);margin:0;opacity:0;cursor:ew-resize;z-index:3}
- .track:has(.scrub:focus-visible){outline:3px solid var(--sr-focus);outline-offset:10px;border-radius:2px}
+ .levels i{flex:none;display:inline-block;width:7px;height:7px;border-radius:50%}
  .lane-note{margin:8px 0 0;font-size:12px;color:var(--sr-muted)}
  .levels{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--sr-line)}
  .levels-title{margin:0 0 8px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--sr-muted)}
@@ -189,10 +145,6 @@ Third-party material retains its own terms.
  @media(max-width:800px){
   .preview{padding:16px 16px 4px;margin:12px 0 20px}.top{flex-direction:column;gap:10px}.local-state{text-align:left}
   .clock{gap:4px}.clock :global(button){min-width:44px;padding:8px 4px;font-size:12px}.clock input{width:124px;min-height:56px;font-size:38px;letter-spacing:-1.5px}
-  .timeline,.timeline.single{grid-template-columns:minmax(0,1fr);margin-top:28px}
-  .names{display:none}.track{grid-column:1;gap:6px}.axis{grid-column:1}
-  .lane{height:auto;display:grid;gap:2px}.lane svg{height:10px}
-  .lane-name{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;font-size:11px;font-weight:600;line-height:14px;white-space:nowrap;text-overflow:ellipsis}
   .levels ul{grid-template-columns:1fr 1fr;gap:6px 16px}.levels li{grid-template-columns:8px minmax(0,1fr) 36px}.levels .bar{display:none}
   .actions :global(button:not(.link)){flex:1 1 100%}.hint{width:100%}.link{margin:0 auto}
  }

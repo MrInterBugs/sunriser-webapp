@@ -16,20 +16,9 @@
    title actions wrap below it when they do not fit. */
 @media(max-width:800px){.app-shell :is(.heading,.page-heading):has(.refresh-button){flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:12px}.app-shell :is(.heading,.page-heading):has(.refresh-button)>div:first-child{flex:1 1 12em;min-width:0}}
 .app-shell .feedback p{font-size:12px}
-.app-shell :is(.porcelain,.overview-outputs,.channel-row,.all-channels,.curve-editor,.sensor-readback,.schedule-identity,.weather-profiles,.hostname-form){
+.app-shell :is(.porcelain,.channel-row,.all-channels,.curve-editor,.sensor-readback,.schedule-identity,.weather-profiles,.hostname-form){
  color-scheme:light;--sr-ink:var(--lv-p-ink);--sr-muted:var(--lv-p-muted);--sr-canvas:var(--lv-p-bg);--sr-surface:var(--lv-p-bg);--sr-soft:var(--lv-p-soft);--sr-input:var(--lv-p-input);--sr-line:var(--lv-p-line);--sr-control-line:var(--lv-p-control-line);--sr-accent:var(--lv-p-accent);--sr-teal:var(--lv-p-link);--sr-teal-hover:var(--lv-p-link-hover);--sr-action-ink:var(--lv-p-action-ink);--sr-meter-track:var(--lv-p-track);--sr-disabled:var(--lv-p-disabled);--sr-disabled-bg:var(--lv-p-disabled-bg);--sr-focus:var(--lv-p-focus);--sr-error:var(--lv-p-error);--sr-error-bg:var(--lv-p-error-bg);--sr-amber:var(--lv-p-amber);--sr-amber-bg:var(--lv-p-amber-bg);--sr-active:var(--lv-p-active);color:var(--sr-ink);background:var(--sr-canvas)
 }
-.app-shell .overview-outputs{padding:20px 24px;margin-top:24px}
-.app-shell .overview-outputs :is(p,a,span){color:var(--sr-muted)}
-.app-shell .overview-outputs .overview-top h2{font-size:20px;font-weight:600}
-.app-shell .overview-outputs .channels{grid-template-columns:repeat(5,minmax(0,1fr));gap:0 24px}
-.app-shell .overview-outputs .channels li{display:block;min-width:0;padding:10px 0 12px}
-.app-shell .overview-outputs .output-select{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;padding:0;text-align:left;background:transparent;color:var(--sr-ink);min-height:44px;font-weight:500}
-.app-shell .overview-outputs button.output-select:hover:not(:disabled){background:var(--sr-soft);color:var(--sr-ink)}
-.app-shell .overview-outputs .output-select[aria-pressed=true]{box-shadow:inset 0 2px var(--lv-p-accent);background:var(--lv-p-soft)}
-.app-shell .overview-outputs .output-name{font-size:12px}
-.app-shell .overview-outputs .channels strong{font:24px var(--sr-mono);white-space:nowrap}
-.app-shell .overview-outputs .overview-links{font-size:12px;gap:16px;flex-wrap:wrap}
 .app-shell .lighting .channel-list{gap:16px 24px}
 .app-shell .lighting .channel-row{padding:18px 20px;border:1px solid var(--lv-p-border);border-radius:2px}
 .app-shell .lighting .all-channels{padding:20px;margin-top:20px;border-radius:2px}
@@ -56,9 +45,9 @@
 .app-shell .dialog{background:var(--lv-surface)}
 .app-shell .sensor-readback{border:1px solid var(--lv-p-line)}
 @media(min-width:1101px){.app-shell .app-header{min-height:68px}.app-shell .lighting-links a{min-height:68px}.app-shell .heading{margin-block:12px 16px}}
-@media(max-width:1100px){.app-shell .workspace{padding-inline:28px}.app-shell .overview-outputs .channels{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
-@media(max-width:800px){.app-shell .workspace{padding-inline:20px}.app-shell .overview-outputs{padding:18px 14px;margin-top:20px}.app-shell .overview-outputs .channels{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.app-shell .overview-outputs .output-select{gap:6px}.app-shell .overview-outputs .channels strong{font-size:22px}.app-shell .lighting .channel-row{padding:18px 16px}.app-shell .lighting .service-settings{border-left:0;border-top:1px solid var(--lv-line);padding-left:0;padding-top:24px}.app-shell .overview-outputs .overview-links{gap:12px}.app-shell .overview-outputs .overview-links button{width:100%}.app-shell .schedules .selection-context{padding:14px}.app-shell .schedules .curve-editor{padding:16px 12px}.app-shell .schedules .curve-layout{gap:20px}}
-@media(max-width:360px){.app-shell .workspace{padding-inline:16px}.app-shell .overview-outputs .channels strong{font-size:20px}.app-shell .overview-outputs .output-name{font-size:11px}.app-shell .overview-outputs .output-select{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(max-width:1100px){.app-shell .workspace{padding-inline:28px}}
+@media(max-width:800px){.app-shell .workspace{padding-inline:20px}.app-shell .lighting .channel-row{padding:18px 16px}.app-shell .lighting .service-settings{border-left:0;border-top:1px solid var(--lv-line);padding-left:0;padding-top:24px}.app-shell .schedules .selection-context{padding:14px}.app-shell .schedules .curve-editor{padding:16px 12px}.app-shell .schedules .curve-layout{gap:20px}}
+@media(max-width:360px){.app-shell .workspace{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}}
 
 .app-shell .schedules .schedule-identity{display:grid;grid-template-columns:minmax(200px,1fr) minmax(360px,480px);gap:24px;align-items:center;padding:14px 18px;margin:12px 0 16px;border:1px solid var(--lv-p-line)}

@@ -504,15 +504,16 @@
     },
     "ui/TimePreview.svelte": {
       "idle": "Internal state codes; displayed labels use translation messages.",
-      "var(--sr-accent)": "CSS colour or property values passed to styles, never displayed as text.",
-      "preview-": "SVG gradient id prefix, never displayed."
+      "var(--sr-accent)": "CSS colour or property values passed to styles, never displayed as text."
     },
     "ui/DayCycle.svelte": {
       "var(--lv-accent)": "CSS colour or property values passed to styles, never displayed as text.",
       "day-cycle-": "SVG gradient id prefix, never displayed."
     },
     "ui/OverviewLighting.svelte": {
-      "var(--lv-accent)": "CSS colour or property values passed to styles, never displayed as text."
+      "var(--sr-accent)": "CSS colour token",
+      "error": "Row state identifier",
+      "loading": "Row state identifier"
     },
     "ui/OverrideBar.svelte": {
       "preview": "Internal state codes; displayed labels use translation messages.",
@@ -522,6 +523,20 @@
     "ui/WeekOverview.svelte": {
       "var(--sr-accent)": "CSS colour or property values passed to styles, never displayed as text.",
       "transparent": "CSS colour or property values passed to styles, never displayed as text."
+    },
+    "timeline.ts": {
+      "daily": "Plan mode identifier",
+      "weekly": "Plan mode identifier",
+      "fixed": "Plan mode identifier"
+    },
+    "ui/ChannelCurve.svelte": {
+      "left:": "CSS position",
+      "%;top:": "CSS position"
+    },
+    "ui/ScheduleTimeline.svelte": {
+      "timeline-": "SVG identifier prefix",
+      "left": "CSS class name",
+      "right": "CSS class name"
     }
   },
   "files": {
