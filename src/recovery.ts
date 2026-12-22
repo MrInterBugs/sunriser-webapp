@@ -342,10 +342,11 @@ export async function acknowledged(
       source("recovery.unexpectedAcknowledgementDetail",{v0:path}),
     );
 }
-// Only these verified contracts seek to X-SR-Offset before writing a chunk.
-// An older/unknown implementation might append a retransmission instead.
+// Only these verified contracts seek to X-SR-Offset before writing a chunk: 1.008 and the
+// Rust-only build of it, which reports 1.008-rust. An older/unknown implementation might
+// append a retransmission instead.
 export const supportsFirmwareChunkRetry = (version: string) =>
-  version === "1.008";
+  version === "1.008" || version === "1.008-rust";
 /** C's decimal parser (HTTPD_MAX_CONTENT_LENGTH) accepts leading zeros but no value above
  * 8 MiB, for Content-Length and X-SR-Offset alike. A larger single upload (factory image) is
  * refused; past that offset a chunk cannot seek and is appended, so it is never resent. */
