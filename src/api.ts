@@ -9,6 +9,7 @@ import {MessageError, source} from './messages.js';
  */
 import { decode, encode } from "@msgpack/msgpack";
 import {configurationSaved} from './configuration-state.js';
+import {withRetry} from './read-retry.js';
 
 export interface Firmware {
   sunriser: string;
@@ -95,26 +96,37 @@ async function exchange(method: string, path: string, body: Uint8Array<ArrayBuff
     clearTimeout(deadline);
   }
 }
-/** Same-origin calls with an 8 s deadline per attempt. A read is retried once after
- * a short pause with the opposite framing; writes are never retried automatically.
- * A write rejected with 413 was not parsed, so its next deliberate attempt is reframed. */
+// The only requests that are ever repeated: on the controller they change nothing. GET alone does not say so
+// (/backup rewrites a file on the card; /reboot and /sdformat act). POST / only looks up the listed settings.
+const readOnly = new Set(["GET /state", "GET /firmware.mp", "GET /bootload.mp", "GET /weather", "GET /log", "GET /errors", "GET /ok", "POST /"]);
+/** Same-origin calls with an 8 s deadline per attempt. A read is repeated after a transient failure
+ * (read-retry.ts); everything else is sent once. A write rejected with 413 was not parsed, so its next
+ * deliberate attempt is reframed. */
 async function exchangeWithRetry(method: "GET" | "POST" | "PUT", path: string, body: Uint8Array<ArrayBuffer> | undefined, accept: (response: Response) => Promise<unknown>) {
-  const read = method !== "PUT";
-  const shape = `${method} ${path} ${body ? String(body.length).length : 0}`;
-  let padded = framed.has(shape);
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await linkReady();
-      const result = await exchange(method, path, body, padded, accept);
-      if (attempt) rememberFraming(shape, padded);
-      return result;
-    } catch (error) {
-      if (!read && error instanceof HttpStatus && error.status === 413) rememberFraming(shape, !padded);
-      if (!read || attempt || !transient(error)) throw error;
-      padded = !padded;
-      await new Promise(resolve => setTimeout(resolve, 300 + Math.floor(Math.random() * 200)));
+  const shape = `${method} ${path} ${body ? String(body.length).length : 0}`, usual = framed.has(shape);
+  let padded = usual, rejected: boolean | undefined, retries = 0;
+  const attempt = async () => {
+    await linkReady();
+    const result = await exchange(method, path, body, padded, accept);
+    if (retries) rememberFraming(shape, padded);
+    return result;
+  };
+  if (!readOnly.has(`${method} ${path}`)) {
+    try { return await attempt(); }
+    catch (error) {
+      if (error instanceof HttpStatus && error.status === 413) rememberFraming(shape, !padded);
+      throw error;
     }
   }
+  return withRetry(attempt, error => {
+    // The framing defect shows as 413 or as silence, never as a refused connection. Avoid a framing that
+    // failed that way. Otherwise the first retry tries the other one, and later ones return to the framing
+    // this request normally succeeds with, so that the last attempt does not meet the defect itself.
+    if (error instanceof HttpStatus ? error.status === 413 : error instanceof Error && /^(AbortError|TimeoutError)$/.test(error.name)) rejected = padded;
+    padded = rejected === undefined ? usual || !retries : !rejected;
+    retries++;
+    return transient(error);
+  });
 }
 async function request(
   method: "GET" | "POST" | "PUT",
@@ -159,6 +171,12 @@ export async function getBootloader(): Promise<Record<string,unknown>> {
   const value=await request('GET','/bootload.mp');
   if(!record(value))throw new MessageError(source("api.invalidBootloaderMetadata_39e0b"));
   return value;
+}
+/** The controller answers; used to check on it after a recovery operation. */
+export async function checkReachable(){
+  await exchangeWithRetry('GET','/ok',undefined,async response=>{
+    if((await response.text()).trim()!=='OK')throw new MessageError(source("recovery.unexpectedAcknowledgementDetail",{v0:'/ok'}));
+  });
 }
 export const getWeatherRuntime=()=>request('GET','/weather');
 /** Explicit local file download. Preserve bytes; do not normalize log newlines. */

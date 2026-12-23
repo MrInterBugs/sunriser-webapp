@@ -22,6 +22,19 @@ export function singleFileEntry(): Plugin {
         pending.push(...(this.getModuleInfo(id)?.importedIds ?? []));
       }
     },
+    // That further file is fetched first and by itself. WebKit (Safari) never asks again for a file that failed as an
+    // import of another one, so a retry could not repair the page after a refused connection.
+    renderChunk(code, chunk, _options, {chunks}) {
+      if (!chunk.moduleIds.some(id => this.getModuleInfo(id)?.isEntry)) return null;
+      const request = (file: string) => `import("./${file.split('/').at(-1)}")`;
+      for (const page of Object.values(chunks)) {
+        const further = page.imports.find(file => file !== chunk.fileName), own = request(page.fileName);
+        if (!further) continue;
+        if (code.split(own).length !== 2) throw Error(`Expected one import of ${page.name}`);
+        code = code.replace(own, () => `${request(further)}.then(()=>${own})`);
+      }
+      return {code, map: null};
+    },
     generateBundle(_options, bundle) {
       const chunks = Object.values(bundle).filter(item => item.type === 'chunk');
       const main = chunks.filter(chunk => chunk.moduleIds.some(id => this.getModuleInfo(id)?.isEntry));

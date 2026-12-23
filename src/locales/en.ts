@@ -205,7 +205,7 @@ export const en = {
   "diagnostics.readingDiagnostics_824ac": "Reading diagnostics…",
   "diagnostics.couldNotRefreshDiagnosticsCheckConnectivityAndExplicitlyRetry_c8805": "Could not refresh diagnostics. Check the connection and try again.",
   "diagnostics.logDownloaded_dddbc": "Log downloaded",
-  "diagnostics.couldNotDownloadTheLocalLogTheFileMay_6b84f": "Could not download the local log. The file may be absent, unavailable or the connection interrupted. No automatic retry.",
+  "diagnostics.couldNotDownloadTheLocalLogTheFileMay_6b84f": "Could not download the local log. The file may be absent, unavailable or the connection interrupted.",
   "diagnostics.downloadingLocalLog_2bbc5": "Downloading local log…",
   "help.helpAndGettingStarted_f0eb5": "Help and getting started",
   "help.localGuidanceForSunRiserReadingHelpNeverAppliesSettings_02fd6": "Local guidance for SunRiser. Reading help never applies settings or commands.",

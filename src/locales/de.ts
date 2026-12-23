@@ -206,7 +206,7 @@ export const de = {
   "diagnostics.readingDiagnostics_824ac": "Diagnose wird gelesen…",
   "diagnostics.couldNotRefreshDiagnosticsCheckConnectivityAndExplicitlyRetry_c8805": "Diagnose konnte nicht aktualisiert werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
   "diagnostics.logDownloaded_dddbc": "Protokoll heruntergeladen",
-  "diagnostics.couldNotDownloadTheLocalLogTheFileMay_6b84f": "Lokales Protokoll konnte nicht heruntergeladen werden. Datei fehlt möglicherweise, ist nicht verfügbar oder die Verbindung wurde unterbrochen. Keine automatische Wiederholung.",
+  "diagnostics.couldNotDownloadTheLocalLogTheFileMay_6b84f": "Lokales Protokoll konnte nicht heruntergeladen werden. Datei fehlt möglicherweise, ist nicht verfügbar oder die Verbindung wurde unterbrochen.",
   "diagnostics.downloadingLocalLog_2bbc5": "Lokales Protokoll wird heruntergeladen…",
   "help.helpAndGettingStarted_f0eb5": "Hilfe und Einstieg",
   "help.localGuidanceForSunRiserReadingHelpNeverAppliesSettings_02fd6": "Lokale SunRiser-Hilfe. Beim Lesen werden niemals Einstellungen oder Befehle angewendet.",

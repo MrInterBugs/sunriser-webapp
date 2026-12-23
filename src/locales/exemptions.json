@@ -263,7 +263,15 @@
       "service_value": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "X-SR-Framing": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "sunriser.framing": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
-      "x": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys."
+      "x": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
+      "GET /state": "Method and path of the requests that only read; never translated.",
+      "GET /firmware.mp": "Method and path of the requests that only read; never translated.",
+      "GET /bootload.mp": "Method and path of the requests that only read; never translated.",
+      "GET /weather": "Method and path of the requests that only read; never translated.",
+      "GET /log": "Method and path of the requests that only read; never translated.",
+      "GET /errors": "Method and path of the requests that only read; never translated.",
+      "GET /ok": "Method and path of the requests that only read; never translated.",
+      "POST /": "Method and path of the requests that only read; never translated."
     },
     "channels.ts": {
       "color": "Controller field suffixes and language code.",
@@ -317,8 +325,6 @@
       "PUT": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "INIT": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "INSTALL": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
-      "GET": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
-      "OK": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "hostname": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "a": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated."
     },
@@ -537,6 +543,9 @@
       "timeline-": "SVG identifier prefix",
       "left": "CSS class name",
       "right": "CSS class name"
+    },
+    "catalogues.ts": {
+      "catalogue": "Internal error marker for the startup loader; never shown."
     }
   },
   "files": {
@@ -549,7 +558,7 @@
       "reason": "Pinned German translation table for vendor timezone names and its display-only label lookup; unchanged proper place names are intentional."
     },
     "startup-build.ts": {
-      "sha256": "c075ade2574a81ca2f13b788a743c88390a50f7316245c5e6a527d99d14e48de",
+      "sha256": "ff84fd3945a38d52c7c4546baf96fae4e4a6940f33341ac184cafb1d8670c4fc",
       "reason": "Reviewed build-time JavaScript/CSS/HTML generator; startup display text reads the bilingual catalogue. Changes require renewed review."
     },
     "message-keys-build.ts": {
@@ -557,7 +566,7 @@
       "reason": "Build-time Vite plugin; its strings are build diagnostics, chunk names and identifiers, never shipped interface text."
     },
     "chunks-build.ts": {
-      "sha256": "096fd8b5003da3e01c0f6a8e27ddfbd1165a74051ff2a48a69118a39691f2c7b",
+      "sha256": "19259c00190ffe9b8d4787c3692947cdd660e05000e8f58efa2fa2373594095a",
       "reason": "Build-time Vite plugin; its strings are build diagnostics, chunk names and identifiers, never shipped interface text."
     }
   }

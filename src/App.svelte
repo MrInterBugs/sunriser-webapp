@@ -23,6 +23,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   import {temperatureConfig,loadTemperatureConfig,resetTemperatureConfig} from './temperatures';
   import {parseSensorState} from './sensors';
   import {previewStatus} from './preview';
+  import {withRetry,downloadFailed} from './read-retry';
   // Shared by on-demand pages (Schedules and Sensors); kept in the main file so no page needs two
   // files at once. The timeline and week curve reach the main file through the Overview.
   import './ui/chrome';
@@ -184,7 +185,8 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     try{
       await photographsSettled();
       if(!mounted||route!==selected)return;
-      const module=await pageLoaders[selected]();
+      // The controller's only Wi-Fi connection may be taken for a moment. Leaving the page ends the retries.
+      const module=await withRetry<Awaited<ReturnType<(typeof pageLoaders)[DeferredRoute]>>>(pageLoaders[selected],error=>mounted&&route===selected&&downloadFailed(error));
       const loadingFocus=document.activeElement?.closest('.page-loading');
       if(mounted)pages={...pages,[selected]:module.default};
       await tick();
@@ -193,7 +195,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
         const heading=Array.from(document.querySelectorAll<HTMLElement>('main h1')).find(h=>h.getClientRects().length);
         heading?.setAttribute('tabindex','-1');heading?.focus();
       }
-    }catch{if(mounted)pageErrors[selected]=true;}finally{end();}
+    }catch{if(mounted&&route===selected)pageErrors[selected]=true;}finally{end();}
   }
   $effect(()=>{if(loaded&&deferredRoute(route)&&!pages[route]&&!pageErrors[route]&&!busy)void loadPage(route);});
   const serviceValid = $derived(
@@ -387,9 +389,10 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     error = "";
     status = source("app.sendingCommand_49557");
     if (value.timewarp !== undefined || value.timewarp_at !== undefined) { expectPreviewChange = true; previewEnded = false; }
+    let acknowledged = false;
     try {
       // Even an unconfirmed raw command may have changed a fixed channel's stored value.
-      try { await putState(value); } finally { if (value.pwms) { const sent = Object.keys(value.pwms).map(Number); rawCommandSent(sent); fixedLevelsChanged(sent); } }
+      try { await putState(value); acknowledged = true; } finally { if (value.pwms) { const sent = Object.keys(value.pwms).map(Number); rawCommandSent(sent); fixedLevelsChanged(sent); } }
       await readState();
       status = value.timewarp_at !== undefined
         ? source("preview.commandAcknowledged")
@@ -401,10 +404,13 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
         ? source("app.commandAcknowledgedDisplayingDeviceReadbackWeatherEffectsAreNot_02d8e")
         : source("app.commandAcknowledgedDisplayingDeviceReadbackOutputsMayStillBe_b94e1");
     } catch {
-      uncertain();
       status = "";
       error =
         source("app.couldNotConfirmCommandTheDeviceMayHaveApplied_8fe0f");
+      // The command is never repeated. Reading the state is safe and shows what the controller reports now;
+      // the readings are out of date only if that fails too.
+      if (acknowledged) uncertain();
+      else try { await readState(); } catch { uncertain(); }
     } finally {
       end();
     }

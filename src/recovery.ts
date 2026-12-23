@@ -9,6 +9,7 @@ import {MessageError, type Message, source} from './messages.js';
 import { sha256 } from "./sha256.js";
 import { decode } from "@msgpack/msgpack";
 import {
+  checkReachable,
   getFirmware,
   getState,
   readConfig,
@@ -456,7 +457,7 @@ export async function readRecovery(
   board: Firmware,
   expectedBytes?: Uint8Array,
 ) {
-  await acknowledged("GET", "/ok", "OK");
+  await checkReachable();
   const firmware = await getFirmware();
   if (firmware.sunriser !== board.sunriser) fail(source("recovery.differentBoardResponded_a0139"));
   const state = await getState(board.pwm_count);
