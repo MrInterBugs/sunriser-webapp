@@ -58,9 +58,10 @@ Raw commands/meters use **0–1024**; firmware still applies configured limits
 (ordinary dimming defaults to **1000**). Percentage settings remain independent.
 Reported state, saved configuration and local drafts are distinct. Writes require
 explicit actions. On running firmware **1.008** (or its Rust build, which reports
-**1.008-rust**), a failed upload chunk may retry up to three times, with the same bytes and offset, increasing delays and a
-45-second budget. Upload initialization, installation and all other writes are
-never automatically retried. Acknowledgement does not prove a physical output
+**1.008-rust**), an upload stops when a chunk gets no answer and can be continued
+from the same byte with **Continue upload**. Only a chunk the controller provably
+did not read is retried automatically, up to three times within 45 seconds. No
+other write is ever automatically retried. Acknowledgement does not prove a physical output
 changed. The webapp cannot pause Home Assistant traffic; physical SR10 Wi-Fi
 contention remains unqualified.
 
