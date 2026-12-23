@@ -18,8 +18,8 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     validateBee,
     recoveryRequest,
     acknowledged,
-    uploadFirmware,
-    supportsFirmwareChunkRetry,
+    FirmwareUpload,
+    seeksFirmwareChunks,
     readRecovery,
     uploadTimeout,
     REQUEST_BODY_LIMIT,
@@ -29,6 +29,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     BEE_LIMIT,
     type BeeInfo,
   } from "./recovery";
+  import {NotSentError} from './link';
   import demos from "./recovery-demos.json";
   let {
     active,
@@ -68,8 +69,10 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     demo = $state<keyof typeof demos>("standard");
   let expected: Uint8Array | undefined;
   let readbackFailed=$state(false);
-  // After the device rejected a restore upload with HTTP 413 (see FRAMING_HEADER in recovery.ts), the next deliberate,
-  // separately confirmed restore changes the request's framing. Nothing is retried automatically.
+  // A firmware upload that stopped where the user may let it go on; nothing continues by itself.
+  let stopped=$state.raw<FirmwareUpload>();
+  // After the device rejected a restore upload with HTTP 413 (see FRAMING_HEADER in link.ts), the next deliberate,
+  // separately confirmed restore goes out with the other framing, and a second rejection gets another message.
   let restoreFraming = $state(false);
   let confirmationOpener:HTMLElement|null=null;
   function review(operation:Operation,event:MouseEvent){
@@ -108,6 +111,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     } else {
       image = undefined;
       imageInfo = undefined;
+      stopped = undefined;
       imageName = file.name;
     }
     try {
@@ -164,10 +168,13 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
       ? source("recovery.backupDownloadedStoredOverridesOnlyProtectAnyCredentialsIn_b4b92")
       : source("recovery.downloadFailedTheBackupMayBeMissingOrEmpty_3d2f7");
   }
-  async function execute() {
-    const op = confirm;
+  const execute = () => start(confirm);
+  /** `resumed`: the stopped upload that the user lets go on; its operation was confirmed when it began. */
+  async function start(op: Operation | undefined, resumed?: FirmwareUpload) {
     if (!op || busy) return;
     confirm = undefined;
+    const upload = op === "firmware" ? resumed ?? new FirmwareUpload(image!, firmware.version) : undefined;
+    stopped = undefined;
     expected = op === "restore" ? backup : undefined;
     readbackFailed=false;
     result = source("recovery.operationInProgress_c80f6");
@@ -186,10 +193,10 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     const ok = await perform(
       async () => {
         try {
-          await run(op, framing);
+          await run(op, upload);
           if(['restore','reset','factory'].includes(op))onconfigurationchange('acknowledged');
         } catch (e) {
-          if(['restore','reset','factory'].includes(op))onconfigurationchange('uncertain');
+          if(['restore','reset','factory'].includes(op)&&!(e instanceof NotSentError))onconfigurationchange('uncertain');
           failure = e;
           throw e;
         }
@@ -200,6 +207,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     );
     progress = "";
     if (ok && op === "restore") restoreFraming = false;
+    if (!ok && upload?.resumable(failure)) stopped = upload;
     result = ok
       ? {
           restore:
@@ -217,6 +225,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
   }
   function failureText(op: Operation, e: unknown, framing: boolean): Message {
     const what = labels[op];
+    if (e instanceof NotSentError) return e.uiMessage;
     if (e instanceof RecoveryError && e.chunkOffset !== undefined) return e.uiMessage;
     if (e instanceof RecoveryError && e.stage === "upload") {
       if (op === "restore" && e.status === 413 && !framing) {
@@ -231,13 +240,12 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
       return source("recovery.v0NoCompleteResponseFromTheDeviceV1The_6fd86",{v0:what,v1:e.uiMessage.values.v2 ?? e.uiMessage});
     return source("recovery.operationFailedOrOutcomeUncertainDoNotAssumeIt_7a4d6");
   }
-  async function run(op: Operation, framing: boolean) {
+  async function run(op: Operation, upload?: FirmwareUpload) {
     if (op === "restore")
-      await acknowledged("PUT", "/restore", "OK", backup!, undefined, framing, uploadTimeout(backup!.length));
-    if (op === "firmware")
-      await uploadFirmware(image!, (s) => (progress = s), firmware.version);
+      await acknowledged("PUT", "/restore", "OK", backup!, undefined, uploadTimeout(backup!.length));
+    if (op === "firmware") await upload!.send((s) => (progress = s));
     if (op === "factory")
-      await acknowledged("PUT", "/factory", "FACTORY.BEE", image!, undefined, false, uploadTimeout(image!.length));
+      await acknowledged("PUT", "/factory", "FACTORY.BEE", image!, undefined, uploadTimeout(image!.length));
     if (op === "reset") await acknowledged("DELETE", "/", "OK");
     if (op === "reboot") await acknowledged("GET", "/reboot", "REBOOT");
   }
@@ -284,6 +292,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     </p>
     <p data-testid="recovery-result" aria-live="polite">{$renderText(result)}</p>
     {#if progress}<p aria-live="polite">{$renderText(progress)}</p>{/if}
+    {#if stopped}<div class="resume"><p>{$t("recovery.uploadCanContinue")}</p><button onclick={() => start("firmware", stopped)} disabled={busy||selecting}>{$t("recovery.continueUpload")}</button></div>{/if}
     {#if readbackFailed}<p>{$t("recovery.theRestoredValuesCouldNotBeConfirmedYouCan_0ce81")}</p><button class="secondary" onclick={inspectCurrent} disabled={busy||selecting}>{$t("recovery.inspectCurrentDeviceState_ac453")}</button>{/if}
 
 
@@ -417,7 +426,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
           {$t("recovery.interruptOperationAndRequestADeviceRebootNetworkSettings_6a51d")}
         </p>{/if}
       <p>
-        {#if confirm === "firmware" && supportsFirmwareChunkRetry(firmware.version)}
+        {#if confirm === "firmware" && seeksFirmwareChunks(firmware.version)}
           {$t("recovery.chunkRetryNotice")}
         {:else}
           {$t("recovery.noAutomaticRetryALostResponseIsAnUncertain_12d02")}
@@ -443,6 +452,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
   .recovery-status { display:grid; grid-template-columns:1fr 1fr; gap:0 32px; }
   .recovery-status :global(.badge),.recovery-status [data-testid=recovery-result] { grid-column:1/-1; }
   .recovery-status :global(.badge) { justify-self:start; }
+  .resume { grid-column:1/-1; }
   .recovery-layout .danger-zone>div { max-width:800px; }
   .recovery-layout>section.panel { min-width:0; }
   @media(max-width:900px) { .recovery-layout { grid-template-columns:1fr; } .recovery-status { display:block; } .recovery-layout>section.panel { padding:20px 16px; } }

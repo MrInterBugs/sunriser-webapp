@@ -10,6 +10,7 @@ import {MessageError, source} from './messages.js';
 import { decode, encode } from "@msgpack/msgpack";
 import {configurationSaved} from './configuration-state.js';
 import {withRetry} from './read-retry.js';
+import {answered, controllerFree, FRAMING_HEADER, HttpStatus, linkShared, needsFraming, NotSentError, once, readAfterWrite, rememberFraming, requestsReady, shapeOf, transient, unanswered} from './link.js';
 
 export interface Firmware {
   sunriser: string;
@@ -44,102 +45,72 @@ const record = (value: unknown): value is Record<string, unknown> =>
 const integer = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 
-/** Header the firmware ignores; it moves the end of the request headers by 17 bytes.
- * Firmware 1.008 (as 1.006 and 1.007) drops or rejects (HTTP 413) a request whose header block ends
- * 1-3 bytes past a 536-byte TCP segment boundary. That length depends on headers the
- * browser adds, so one request shape can fail every time in one browser. */
-export const FRAMING_HEADER = "X-SR-Framing";
-const framingStorage = "sunriser.framing";
-// Request shapes (method, path, Content-Length digits) that needed the header.
-const framed = new Set<string>(((): string[] => {
-  try { const v = JSON.parse(localStorage.getItem(framingStorage) ?? "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; }
-  catch { return []; }
-})());
-function rememberFraming(shape: string, padded: boolean) {
-  if (framed.has(shape) === padded) return;
-  if (padded) framed.add(shape); else framed.delete(shape);
-  try { localStorage.setItem(framingStorage, JSON.stringify([...framed])); } catch { /* Session memory still applies. */ }
-}
-class HttpStatus extends MessageError {
-  constructor(readonly status: number) { super(source("common.httpStatus", {v0: status})); }
-}
-// Transient read failures: another client holding the controller's only Wi-Fi
-// link, a busy SR8 slot (503), or the header-framing defect (413 or no reply).
-const retryStatuses = new Set([408, 413, 429, 502, 503, 504]);
-const transient = (error: unknown) =>
-  error instanceof HttpStatus ? retryStatuses.has(error.status)
-    : error instanceof TypeError || (error instanceof Error && /^(AbortError|TimeoutError)$/.test(error.name));
-// SR10 Wi-Fi admits one connection, so a photograph still downloading resets any
-// request beside it. App supplies the wait; every attempt starts after it.
-let linkReady: () => Promise<unknown> = () => Promise.resolve();
-export function waitBeforeRequests(wait: () => Promise<unknown>) { linkReady = wait; }
-export const requestsReady = () => linkReady();
-async function exchange(method: string, path: string, body: Uint8Array<ArrayBuffer> | undefined, padded: boolean, accept: (response: Response) => Promise<unknown>) {
+async function exchange(path: string, how: RequestInit, accept: (response: Response) => Promise<unknown>) {
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(path, {
-      method,
-      signal: controller.signal,
-      cache: "no-store",
-      redirect: "error",
-      credentials: "same-origin",
-      headers: {
-        ...(body === undefined ? {} : { "Content-Type": "application/x-msgpack" }),
-        ...(padded ? { [FRAMING_HEADER]: "x" } : {}),
-      },
-      body,
-    });
+    const response = await fetch(path, {...how, signal: controller.signal, cache: "no-store", redirect: "error"});
     if (!response.ok) throw new HttpStatus(response.status);
-    return await accept(response);
+    const result = await accept(response);
+    answered();
+    return result;
   } finally {
     clearTimeout(deadline);
   }
 }
+const messagePack = {"Content-Type": "application/x-msgpack"};
+const encoded = (value: unknown) => new Uint8Array(encode(value));
+/** How the framing defect shows: 413, or no answer within the deadline. Never as a refused connection. */
+const unread = (error: unknown) => error instanceof HttpStatus ? error.status === 413 : unanswered(error) && !(error instanceof TypeError);
 // The only requests that are ever repeated: on the controller they change nothing. GET alone does not say so
 // (/backup rewrites a file on the card; /reboot and /sdformat act). POST / only looks up the listed settings.
-const readOnly = new Set(["GET /state", "GET /firmware.mp", "GET /bootload.mp", "GET /weather", "GET /log", "GET /errors", "GET /ok", "POST /"]);
-/** Same-origin calls with an 8 s deadline per attempt. A read is repeated after a transient failure
- * (read-retry.ts); everything else is sent once. A write rejected with 413 was not parsed, so its next
- * deliberate attempt is reframed. */
-async function exchangeWithRetry(method: "GET" | "POST" | "PUT", path: string, body: Uint8Array<ArrayBuffer> | undefined, accept: (response: Response) => Promise<unknown>) {
-  const shape = `${method} ${path} ${body ? String(body.length).length : 0}`, usual = framed.has(shape);
+type Read = "GET /state" | "GET /firmware.mp" | "GET /bootload.mp" | "GET /weather" | "GET /log" | "GET /errors" | "GET /ok" | "POST /";
+/** A read is repeated after a transient failure (read-retry.ts). Same-origin, with an 8 s deadline per attempt. */
+async function read(what: Read, body: Uint8Array<ArrayBuffer> | undefined, accept: (response: Response) => Promise<unknown>) {
+  const [method, path] = what.split(" "), shape = shapeOf(method, path, body), usual = needsFraming(shape);
   let padded = usual, rejected: boolean | undefined, retries = 0;
-  const attempt = async () => {
-    await linkReady();
-    const result = await exchange(method, path, body, padded, accept);
+  return withRetry(async () => {
+    await requestsReady();
+    const result = await exchange(path, {
+      method, body, credentials: "same-origin",
+      headers: {...(body && messagePack), ...(padded ? {[FRAMING_HEADER]: "x"} : {})},
+    }, accept);
     if (retries) rememberFraming(shape, padded);
     return result;
-  };
-  if (!readOnly.has(`${method} ${path}`)) {
-    try { return await attempt(); }
-    catch (error) {
-      if (error instanceof HttpStatus && error.status === 413) rememberFraming(shape, !padded);
-      throw error;
-    }
-  }
-  return withRetry(attempt, error => {
-    // The framing defect shows as 413 or as silence, never as a refused connection. Avoid a framing that
-    // failed that way. Otherwise the first retry tries the other one, and later ones return to the framing
-    // this request normally succeeds with, so that the last attempt does not meet the defect itself.
-    if (error instanceof HttpStatus ? error.status === 413 : error instanceof Error && /^(AbortError|TimeoutError)$/.test(error.name)) rejected = padded;
+  }, error => {
+    // Avoid a framing that met the defect. Otherwise the first retry tries the other one, and later ones return
+    // to the framing this request normally succeeds with, so that the last attempt does not meet the defect itself.
+    if (unread(error)) rejected = padded;
     padded = rejected === undefined ? usual || !retries : !rejected;
     retries++;
     return transient(error);
   });
 }
-async function request(
-  method: "GET" | "POST" | "PUT",
-  path: "/" | "/state" | "/firmware.mp" | "/bootload.mp" | "/weather",
-  value?: unknown,
-  raw = false,
-) {
-  return exchangeWithRetry(method, path, value === undefined ? undefined : new Uint8Array(encode(value)), async response => {
-    if (method === "PUT") {
+/** A write: waits until the controller answers, then goes out once (link.ts). The value is built at that moment.
+ * After NotSentError nothing has happened; after any other error it may have been carried out. */
+async function write(path: "/" | "/state", value: () => unknown) {
+  const act = () => ({method: "PUT" as const, path, headers: messagePack, body: encoded(value())});
+  const padded = await controllerFree(act()), now = act();
+  try {
+    await exchange(path, once(now, padded), async response => {
       if ((await response.text()).trim() !== "OK")
         throw new MessageError(source("api.unexpectedSaveAcknowledgement_eec64"));
-      return undefined;
-    }
+    });
+  } catch (error) {
+    // The next deliberate attempt uses the other framing.
+    if (unread(error)) rememberFraming(shapeOf("PUT", path, now.body), !padded);
+    // The controller sends both before it has read the request.
+    if (error instanceof HttpStatus && (error.status === 413 || error.status === 503)) throw new NotSentError();
+    throw error;
+  }
+}
+/** Settings. Every caller reads them back, which also settles a save whose answer got lost. */
+async function writeSettings(values: Record<string, unknown>) {
+  try { await write("/", () => values); }
+  catch (error) { if (!unanswered(error)) throw error; }
+}
+async function request(what: Read, value?: unknown, raw = false) {
+  return read(what, value === undefined ? undefined : encoded(value), async response => {
     if (
       response.headers
         .get("content-type")
@@ -153,7 +124,7 @@ async function request(
   });
 }
 export async function getFirmware(): Promise<Firmware> {
-  const v = await request("GET", "/firmware.mp");
+  const v = await request("GET /firmware.mp");
   if (
     !record(v) ||
     (v.pwm_count !== 8 && v.pwm_count !== 10) ||
@@ -165,29 +136,30 @@ export async function getFirmware(): Promise<Firmware> {
       !(Array.isArray(v.wifi_mac) && v.wifi_mac.length === 6 && v.wifi_mac.every(b => Number.isInteger(b) && b >= 0 && b <= 255)))
   )
     throw new MessageError(source("api.invalidFirmwareMetadata_ca53a"));
+  linkShared(v.wifi);
   return v as unknown as Firmware;
 }
 export async function getBootloader(): Promise<Record<string,unknown>> {
-  const value=await request('GET','/bootload.mp');
+  const value=await request('GET /bootload.mp');
   if(!record(value))throw new MessageError(source("api.invalidBootloaderMetadata_39e0b"));
   return value;
 }
 /** The controller answers; used to check on it after a recovery operation. */
 export async function checkReachable(){
-  await exchangeWithRetry('GET','/ok',undefined,async response=>{
+  await read('GET /ok',undefined,async response=>{
     if((await response.text()).trim()!=='OK')throw new MessageError(source("recovery.unexpectedAcknowledgementDetail",{v0:'/ok'}));
   });
 }
-export const getWeatherRuntime=()=>request('GET','/weather');
+export const getWeatherRuntime=()=>request('GET /weather');
 /** Explicit local file download. Preserve bytes; do not normalize log newlines. */
 export async function getLog(path:'/errors'|'/log'):Promise<Uint8Array>{
-  return await exchangeWithRetry('GET',path,undefined,async response=>{
+  return await read(`GET ${path}`,undefined,async response=>{
     if(response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='text/plain')throw new MessageError(source("api.unexpectedLogResponseType_53729"));
     return new Uint8Array(await response.arrayBuffer());
   }) as Uint8Array;
 }
 export async function getState(channels: number): Promise<DeviceState> {
-  const v = await request("GET", "/state");
+  const v = await request("GET /state");
   if (
     !record(v) ||
     !integer(v.time) ||
@@ -206,13 +178,13 @@ export async function getState(channels: number): Promise<DeviceState> {
   return v as unknown as DeviceState;
 }
 export async function getHostname(): Promise<string> {
-  const v = await request("POST", "/", ["hostname"]);
+  const v = await request("POST /", ["hostname"]);
   if (!record(v) || typeof v.hostname !== "string")
     throw new MessageError(source("api.invalidHostnameResponse_a3c11"));
   return v.hostname;
 }
 export async function putHostname(hostname: string, firmware: Firmware) {
-  await request("PUT", "/", {
+  await writeSettings({
     hostname,
     save_version: firmware.version,
     save_sunriser: firmware.sunriser,
@@ -238,7 +210,9 @@ export async function putState(value: {
   timewarp_at?: number;
   time?: number;
 }) {
-  await request("PUT", "/state", value);
+  // A clock command that had to wait still sets the present time.
+  const from = Date.now();
+  await write("/state", () => value.time === undefined ? value : {...value, time: value.time + Math.round((Date.now() - from) / 1000)});
 }
 export interface ServiceSettings {
   timeout: number;
@@ -249,7 +223,7 @@ export interface ServiceSettings {
 export async function readConfig(keys: string[]) {
   const result: Record<string, unknown> = {}, epoch = configurationEpoch;
   for (let i = 0; i < keys.length; i += 15) {
-    const v = await request("POST", "/", keys.slice(i, i + 15));
+    const v = await request("POST /", keys.slice(i, i + 15));
     if (!record(v)) throw new MessageError(source("api.invalidConfiguration_0444e"));
     for (const key of keys.slice(i, i + 15)) {
       if (!(key in v)) throw new MessageError(source("api.missingConfigurationKeyV0_188ae",{v0:key}));
@@ -346,8 +320,8 @@ export async function saveService(
     values[`pwm#${i + 1}#service`] = ch.percent;
     values[`pwm#${i + 1}#nomaint`] = ch.ignore;
   });
-  await request("PUT", "/", values);
-  const actual = await readConfig(Object.keys(values));
+  await writeSettings(values);
+  const actual = await readAfterWrite(() => readConfig(Object.keys(values)));
   for (const key of Object.keys(values))
     if (actual[key] !== values[key])
       throw new MessageError(source("api.serviceReadbackMismatch_6c09b"));
@@ -363,8 +337,8 @@ export async function saveConfiguration(
     save_version: firmware.version,
     save_sunriser: firmware.sunriser,
   };
-  await request("PUT", "/", payload);
-  const actual = await readConfig(Object.keys(payload));
+  await writeSettings(payload);
+  const actual = await readAfterWrite(() => readConfig(Object.keys(payload)));
   for (const [key, value] of Object.entries(payload))
     if (JSON.stringify(actual[key]) !== JSON.stringify(value))
       throw new MessageError(source("api.configurationReadbackMismatch_95937"));
@@ -375,5 +349,5 @@ export async function saveConfiguration(
 /** Raw configuration values for recovery: C copies stored MessagePack objects verbatim. */
 export async function readConfigBytes(keys: string[]): Promise<Uint8Array> {
   if (!keys.length || keys.length > 15) throw new MessageError(source("api.invalidRecoveryReadBatch_0e79f"));
-  return await request("POST", "/", keys, true) as Uint8Array;
+  return await request("POST /", keys, true) as Uint8Array;
 }

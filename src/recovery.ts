@@ -14,11 +14,9 @@ import {
   getState,
   readConfig,
   readConfigBytes,
-  FRAMING_HEADER,
-  requestsReady,
   type Firmware,
 } from "./api.js";
-export { FRAMING_HEADER };
+import { answered, controllerFree, NotSentError, once, rememberFraming, shapeOf } from "./link.js";
 export const BACKUP_LIMIT = 8 * 1024 * 1024,
   BEE_LIMIT = 32 * 1024 * 1024;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -251,10 +249,11 @@ export async function validateBee(
 }
 /** The stage at which a recovery request failed: "upload" - the device answered with an error status (the request
  * was rejected, not acknowledged); "connection" - no complete response (the outcome is uncertain); "acknowledgement" -
- * a response other than the expected acknowledgement (uncertain). */
+ * a response other than the expected acknowledgement (uncertain); "waiting" - part of a firmware upload that was never
+ * sent, because the controller stayed busy. */
 export class RecoveryError extends MessageError {
   constructor(
-    public stage: "upload" | "connection" | "acknowledgement",
+    public stage: "upload" | "connection" | "acknowledgement" | "waiting",
     public status: number | undefined,
     message: Message,
     public chunkOffset?: number,
@@ -265,40 +264,38 @@ export class RecoveryError extends MessageError {
 /** Single-request uploads (restore, factory image) get 30 s plus 1 s per 10 KiB.
  * A ~1.3 MB factory image needs over 26 s at the ~50 kB/s measured on SR10 Wi-Fi. */
 export const uploadTimeout = (bytes: number) => 30000 + Math.ceil(bytes / 10240) * 1000;
-/** `framing` adds FRAMING_HEADER, a header the firmware ignores. Recovery sends it on a deliberate restore
- * resubmission and on a resent firmware chunk after HTTP 413: the firmware (v1.008) never finds a
- * header terminator that a network segment boundary splits, takes the body for more header and rejects the request
- * when its 6 KiB header buffer fills. That happens when the request's header block length is 1 to 3 bytes past a
- * multiple of the 536-byte segment size, which depends on headers the browser adds and the page cannot see. The
- * header moves the header block by 17 bytes, out of that window; the request is otherwise unchanged. */
+/** Every request here acts on the controller, GET included (/backup and /factorybackup write a file on the card), so
+ * it waits for the controller and is sent once (link.ts). NotSentError means that nothing happened.
+ * HTTP 413 means the framing defect: the firmware (v1.008) never finds a header terminator that a network segment
+ * boundary splits, takes the body for more header and rejects the request when its 6 KiB header buffer fills. That
+ * happens when the header block ends 1 to 3 bytes past a multiple of the 536-byte segment size, which depends on
+ * headers the browser adds and the page cannot see. controllerFree normally finds this out beforehand; if a request
+ * is rejected all the same, the next deliberate one of its kind goes out with the other framing. */
 export async function recoveryRequest(
   method: "GET" | "PUT" | "DELETE",
   path: string,
   body?: Uint8Array,
   offset?: number,
-  framing = false,
   timeoutMs = 30000,
 ) {
-  await requestsReady();
+  const act = {
+    method, path, body: body && new Uint8Array(body),
+    headers: {
+      ...(method === "PUT" ? { "Content-Type": "application/octet-stream" } : {}),
+      ...(offset === undefined ? {} : { "X-SR-Offset": offsetHeader(offset) }),
+    } as Record<string, string>,
+  };
+  const padded = await controllerFree(act);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     let response: Response;
     try {
       response = await fetch(path, {
-        method,
-        body: body ? new Uint8Array(body) : undefined,
+        ...once(act, padded),
         signal: controller.signal,
         cache: "no-store",
         redirect: "error",
-        credentials: "same-origin",
-        headers: {
-          ...(method === "PUT"
-            ? { "Content-Type": "application/octet-stream" }
-            : {}),
-          ...(offset === undefined ? {} : { "X-SR-Offset": offsetHeader(offset) }),
-          ...(framing ? { [FRAMING_HEADER]: "x" } : {}),
-        },
       });
     } catch {
       throw new RecoveryError(
@@ -307,6 +304,7 @@ export async function recoveryRequest(
         source("recovery.v0V1NoResponseV2_acb82",{v0:method,v1:path,v2:controller.signal.aborted ? source("recovery.timedOut_d6f17") : source("recovery.connectionFailed_00472")}),
       );
     }
+    if (response.status === 413) rememberFraming(shapeOf(method, path, act.body), !padded);
     if (!response.ok)
       throw new RecoveryError(
         "upload",
@@ -314,7 +312,9 @@ export async function recoveryRequest(
         source("recovery.v0V1RejectedWithHTTPV2_008b8",{v0:method,v1:path,v2:response.status}),
       );
     try {
-      return new Uint8Array(await response.arrayBuffer());
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      answered();
+      return bytes;
     } catch {
       throw new RecoveryError(
         "connection",
@@ -332,10 +332,9 @@ export async function acknowledged(
   expected: string,
   body?: Uint8Array,
   offset?: number,
-  framing = false,
   timeoutMs = 30000,
 ) {
-  const result = await recoveryRequest(method, path, body, offset, framing, timeoutMs);
+  const result = await recoveryRequest(method, path, body, offset, timeoutMs);
   if (utf8.decode(result).trim() !== expected)
     throw new RecoveryError(
       "acknowledgement",
@@ -345,79 +344,74 @@ export async function acknowledged(
 }
 // Only these verified contracts seek to X-SR-Offset before writing a chunk: 1.008 and the
 // Rust-only build of it, which reports 1.008-rust. An older/unknown implementation might
-// append a retransmission instead.
-export const supportsFirmwareChunkRetry = (version: string) =>
+// append a second copy instead.
+export const seeksFirmwareChunks = (version: string) =>
   version === "1.008" || version === "1.008-rust";
 /** C's decimal parser (HTTPD_MAX_CONTENT_LENGTH) accepts leading zeros but no value above
  * 8 MiB, for Content-Length and X-SR-Offset alike. A larger single upload (factory image) is
- * refused; past that offset a chunk cannot seek and is appended, so it is never resent. */
+ * refused; past that offset a chunk cannot seek and is appended, so it is never sent again. */
 export const REQUEST_BODY_LIMIT = 8 * 1024 * 1024;
 export const SEEKABLE_OFFSET_LIMIT = REQUEST_BODY_LIMIT;
 /** Fixed width keeps every full chunk's header block the same size. */
 export const offsetHeader = (offset: number) => String(offset).padStart(8, "0");
 
-async function uploadChunk(
-  bytes: Uint8Array,
-  offset: number,
-  retry: boolean,
-  progress: (message: Message) => void,
-  framing: { padded: boolean },
-) {
-  retry &&= offset <= SEEKABLE_OFFSET_LIMIT;
-  // Stay below the firmware's 60 s inactivity watchdog. Recheck after waits,
-  // since a background/suspended tab may wake well after its scheduled delay.
-  const deadline = performance.now() + 45000;
-  for (let attempt = 0; ; attempt++) {
+/** One firmware upload. `send` may be called again by the user after a failure that `resumable` accepts. */
+export class FirmwareUpload {
+  /** First byte the controller has not acknowledged; undefined before it has cleared the staging file. */
+  private next: number | undefined;
+  constructor(readonly bytes: Uint8Array, readonly version: string) {}
+  /** Whether the chunk at `offset` would overwrite itself if it arrived twice. */
+  private seeks(offset: number) { return offset < this.bytes.length && offset <= SEEKABLE_OFFSET_LIMIT && seeksFirmwareChunks(this.version); }
+  /** Whether the user may go on from the same byte: the request was never read, or it was a chunk that overwrites
+   * itself. A lost answer to the installation request ends the upload. */
+  resumable(error: unknown) {
+    if (this.next === undefined || !(error instanceof RecoveryError)) return false;
+    return error.stage === "waiting" || error.status === 503 || (error.stage === "connection" && this.seeks(this.next));
+  }
+  async send(progress: (message: Message) => void) {
     try {
-      await acknowledged(
-        "PUT", "/firmware-chunk", String(offset + bytes.length),
-        bytes, offset, framing.padded,
-        retry ? Math.max(1, Math.min(30000, deadline - performance.now())) : 30000,
-      );
-      return;
-    } catch (e) {
-      if (!(e instanceof RecoveryError)) throw e;
-      const stopped = () => new RecoveryError(
-        e.stage, e.status,
-        source("recovery.chunkStopped", { v0: offset, v1: attempt + 1, v2: e.uiMessage }),
-        offset,
-      );
-      // 413: the header block ended just past a TCP segment boundary, so C rejected
-      // the request before parsing it and staged nothing. Resend with the other framing.
-      const reframe = e.stage === "upload" && e.status === 413;
-      const transient = reframe || e.stage === "connection" ||
-        (e.stage === "upload" && [408, 429, 502, 503, 504].includes(e.status ?? 0));
-      const delay = 1000 * 2 ** attempt + Math.floor(Math.random() * 250);
-      if (!retry || !transient || attempt >= 3 || performance.now() + delay >= deadline)
-        throw stopped();
-      // Later chunks start with the framing that was accepted.
-      if (reframe) framing.padded = !framing.padded;
-      progress(source(reframe ? "recovery.chunkReframing" : "recovery.chunkRetrying", {
-        v0: attempt + 1, v1: offset, v2: (delay / 1000).toFixed(2),
-      }));
-      await new Promise<void>(resolve => setTimeout(resolve, delay));
-      if (performance.now() >= deadline) throw stopped();
+      if (this.next === undefined) {
+        progress(source("recovery.initializingUpload_04d65"));
+        await acknowledged("PUT", "/firmware-init", "INIT");
+        this.next = 0;
+      }
+      while (this.next < this.bytes.length) {
+        progress(source("recovery.uploadingV0V1Bytes_f1d33",{v0:this.next,v1:this.bytes.length}));
+        const end = Math.min(this.next + 8192, this.bytes.length);
+        await this.chunk(this.bytes.subarray(this.next, end), this.next, progress);
+        this.next = end;
+      }
+      progress(source("recovery.uploadAcceptedRequestingInstallation_d0e47"));
+      await acknowledged("PUT", "/firmware-install", "INSTALL");
+    } catch (error) {
+      if (this.next === undefined || !(error instanceof NotSentError)) throw error;
+      throw new RecoveryError("waiting", undefined, source("recovery.uploadPaused", { v0: this.next }), this.next);
     }
   }
-}
-export async function uploadFirmware(
-  bytes: Uint8Array,
-  progress: (message: Message) => void,
-  firmwareVersion: string,
-) {
-  progress(source("recovery.initializingUpload_04d65"));
-  await acknowledged("PUT", "/firmware-init", "INIT");
-  const framing = { padded: false };
-  for (let offset = 0; offset < bytes.length; offset += 8192) {
-    const end = Math.min(offset + 8192, bytes.length);
-    progress(source("recovery.uploadingV0V1Bytes_f1d33",{v0:offset,v1:bytes.length}));
-    await uploadChunk(
-      bytes.subarray(offset, end), offset,
-      supportsFirmwareChunkRetry(firmwareVersion), progress, framing,
-    );
+  /** Sent again by itself only after an answer that proves that the controller did not read it: 413 (the header
+   * block ended just past a TCP segment boundary; the other framing avoids that) and 503 (no free slot). */
+  private async chunk(part: Uint8Array, offset: number, progress: (message: Message) => void) {
+    // Stay below the firmware's 60 s inactivity watchdog. Recheck after waits,
+    // since a background/suspended tab may wake well after its scheduled delay.
+    const deadline = performance.now() + 45000;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await acknowledged("PUT", "/firmware-chunk", String(offset + part.length), part, offset);
+        return;
+      } catch (e) {
+        if (!(e instanceof RecoveryError)) throw e;
+        const stopped = new RecoveryError(e.stage, e.status, source("recovery.chunkStopped", { v0: offset, v1: attempt + 1, v2: e.uiMessage }), offset);
+        const reframe = e.stage === "upload" && e.status === 413, unread = reframe || (e.stage === "upload" && e.status === 503);
+        const delay = 1000 * 2 ** attempt + Math.floor(Math.random() * 250);
+        if (!unread || !this.seeks(offset) || attempt >= 3 || performance.now() + delay >= deadline) throw stopped;
+        progress(source(reframe ? "recovery.chunkReframing" : "recovery.chunkRetrying", {
+          v0: attempt + 1, v1: offset, v2: (delay / 1000).toFixed(2),
+        }));
+        await new Promise<void>(resolve => setTimeout(resolve, delay));
+        if (performance.now() >= deadline) throw stopped;
+      }
+    }
   }
-  progress(source("recovery.uploadAcceptedRequestingInstallation_d0e47"));
-  await acknowledged("PUT", "/firmware-install", "INSTALL");
 }
 export function equalValue(a: unknown, b: unknown): boolean {
   if (a instanceof Uint8Array || b instanceof Uint8Array)

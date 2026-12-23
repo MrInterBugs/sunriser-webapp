@@ -58,7 +58,6 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     getFirmware,
     getState,
     putState,
-    waitBeforeRequests,
     getService,
     saveService,
     inRange,
@@ -70,6 +69,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     type DeviceState,
     type ServiceSettings,
   } from "./api";
+  import {NotSentError,readAfterWrite,waitBeforeRequests,waitingForController} from './link';
   let channelConfiguration = $state<{show:()=>Promise<void>}>();
   let firmware = $state<Firmware>();
   let snapshot = $state<DeviceState>();
@@ -116,7 +116,8 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
         snapshot&&previewStatus(snapshot).kind==='preview'&&refreshFailures===0?10000:Math.min(120000, 30000 * 2 ** Math.min(2, refreshFailures)),
       );
   }
-  // One gate serializes timer reads, user reads and writes. No queued write replay.
+  // One gate serializes timer reads, user reads and writes, also while a write waits for the controller
+  // (link.ts), so nothing overtakes it. No queued write replay.
   function begin() {
     if (busy) return false;
     stopTimer();
@@ -299,14 +300,16 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
       await task();
       status = success;
       return true;
-    } catch {
-      error = failure;
+    } catch (e) {
+      error = unsent(e, failure);
       status = "";
       return false;
     } finally {
       end();
     }
   }
+  /** What to say after a failure: a write that never happened is not an uncertain one. */
+  const unsent = (e: unknown, otherwise: UiText) => e instanceof NotSentError ? e.uiMessage : otherwise;
   // Downloading the other language's text uses the same gate as controller requests.
   // Its failure has its own message, so it never hides a controller error.
   let languageFailure=$state<Locale|''>('');
@@ -389,11 +392,13 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     error = "";
     status = source("app.sendingCommand_49557");
     if (value.timewarp !== undefined || value.timewarp_at !== undefined) { expectPreviewChange = true; previewEnded = false; }
-    let acknowledged = false;
+    let acknowledged = false, sent = true;
     try {
       // Even an unconfirmed raw command may have changed a fixed channel's stored value.
-      try { await putState(value); acknowledged = true; } finally { if (value.pwms) { const sent = Object.keys(value.pwms).map(Number); rawCommandSent(sent); fixedLevelsChanged(sent); } }
-      await readState();
+      try { await putState(value); acknowledged = true; }
+      catch (e) { sent = !(e instanceof NotSentError); throw e; }
+      finally { if (sent && value.pwms) { const channels = Object.keys(value.pwms).map(Number); rawCommandSent(channels); fixedLevelsChanged(channels); } }
+      await readAfterWrite(readState);
       status = value.timewarp_at !== undefined
         ? source("preview.commandAcknowledged")
         : value.timewarp !== undefined
@@ -403,13 +408,14 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
         : value.thunder !== undefined
         ? source("app.commandAcknowledgedDisplayingDeviceReadbackWeatherEffectsAreNot_02d8e")
         : source("app.commandAcknowledgedDisplayingDeviceReadbackOutputsMayStillBe_b94e1");
-    } catch {
+    } catch (e) {
       status = "";
       error =
-        source("app.couldNotConfirmCommandTheDeviceMayHaveApplied_8fe0f");
+        unsent(e, source("app.couldNotConfirmCommandTheDeviceMayHaveApplied_8fe0f"));
       // The command is never repeated. Reading the state is safe and shows what the controller reports now;
-      // the readings are out of date only if that fails too.
-      if (acknowledged) uncertain();
+      // the readings are out of date only if that fails too. Nothing changed if it was not sent.
+      if (!sent) expectPreviewChange = false;
+      else if (acknowledged) uncertain();
       else try { await readState(); } catch { uncertain(); }
     } finally {
       end();
@@ -460,9 +466,9 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
       await saveService(serviceSettings, firmware);
       serviceBaseline = JSON.stringify(serviceSettings);
       status = source("app.saved_c0ae8");
-    } catch {
+    } catch (e) {
       error =
-        source("app.couldNotConfirmSaveDraftKeptReloadSettingsTo_9484c");
+        unsent(e, source("app.couldNotConfirmSaveDraftKeptReloadSettingsTo_9484c"));
       status = "";
     } finally {
       end();
@@ -476,14 +482,14 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     const draft = hostname;
     try {
       await putHostname(draft, firmware);
-      const actual = await getHostname();
+      const actual = await readAfterWrite(getHostname);
       if (actual !== draft) throw new MessageError(source("app.readbackMismatch_2cf0d"));
       persisted = actual;
       status = source("app.saved_c0ae8");
-    } catch {
+    } catch (e) {
       status = "";
       error =
-        source("app.couldNotConfirmSaveYourDraftIsKeptReload_bbbe1");
+        unsent(e, source("app.couldNotConfirmSaveYourDraftIsKeptReload_bbbe1"));
     } finally {
       end();
     }
@@ -516,11 +522,11 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   {#snippet readouts()}{#if loaded&&snapshot&&!$configurationState.recovery}<TemperatureReadout id="temps-panel" {snapshot} {stale} old={performance.now()-readAt>100000}/>{/if}{/snippet}
   {#snippet mobileReadouts()}{#if loaded&&snapshot&&!$configurationState.recovery}<TemperatureReadout id="temps-panel-phone" {snapshot} {stale} old={performance.now()-readAt>100000}/>{/if}{/snippet}
   {#snippet override()}{#if loaded&&snapshot}<OverrideBar {snapshot} {readAt} {busy} {route} onend={()=>command({timewarp:0})}/>{/if}{/snippet}
-  {#snippet note()}{#if noteText}{#key noteText}<p class="activity-note" aria-hidden="true"><span class="tick"></span>{$renderText(noteText)}</p>{/key}{/if}{/snippet}
+  {#snippet note()}{#if $waitingForController}<p class="activity-note waiting" aria-hidden="true" data-testid="waiting"><span class="dot"></span>{$t("app.waitingForController")}</p>{:else if noteText}{#key noteText}<p class="activity-note" aria-hidden="true"><span class="tick"></span>{$renderText(noteText)}</p>{/key}{/if}{/snippet}
   <main id="main-content" tabindex="-1" aria-busy={busy}>
     <div class="feedback" class:stale>
       {#if loaded&&stale}<span class="connection-state">{$t("app.readbackStale_e56ed")}</span>{/if}
-      <p class="visually-hidden" role="status" aria-label={$t("app.lastOperation_961a2")} aria-live="polite">{$renderText(status)}</p>
+      <p class="visually-hidden" role="status" aria-label={$t("app.lastOperation_961a2")} aria-live="polite">{$renderText($waitingForController?source("app.waitingForController"):status)}</p>
       {#if error}<p role="alert">{$renderText(error)}</p>{/if}
       {#if languageFailure}<p role="alert">{$t(languageFailure==='de'?"app.languageDownloadFailedGerman":"app.languageDownloadFailedEnglish")}</p>{/if}
     </div>
@@ -592,7 +598,7 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
     {/if}
     {#if pages.help}{@const Help=pages.help}<Help active={route === 'help'} {busy} {firmware} {snapshot} hostname={persisted} {stale} {perform}/>{/if}
     {#if loaded && firmware && snapshot}
-      {#if pages['lighting-tools']}{@const LightingTools=pages['lighting-tools']}<LightingTools active={route === 'lighting-tools'} {busy} {firmware} {snapshot} {readAt} {previewEnded} {stale} {previewBook} {previewPhase} nowMinute={deviceClock?.minute} feedback={$renderText(error)} {perform} {command} refresh={()=>refresh()} readback={async()=>{try{await readState();}catch(e){uncertain();throw e;}}} onedit={clearFeedback}/>{/if}
+      {#if pages['lighting-tools']}{@const LightingTools=pages['lighting-tools']}<LightingTools active={route === 'lighting-tools'} {busy} {firmware} {snapshot} {readAt} {previewEnded} {stale} {previewBook} {previewPhase} nowMinute={deviceClock?.minute} feedback={$renderText(error)} {perform} {command} refresh={()=>refresh()} readback={async()=>{try{await readAfterWrite(readState);}catch(e){uncertain();throw e;}}} onedit={clearFeedback}/>{/if}
       {#if pages.diagnostics}{@const Diagnostics=pages.diagnostics}<Diagnostics active={route === 'diagnostics'} {busy} {firmware} {perform}/>{/if}
       {#if pages.recovery}{@const Recovery=pages.recovery}<Recovery active={route === 'recovery'} {busy} {firmware} {perform} firmwareNew={snapshot?.firmware_new===true} onconfigurationchange={recoveryChanged} onread={(next:DeviceState, info:Firmware, name:string) => { ++revision; snapshot=next; firmware=info; configurationVerified(); if(hostname===persisted){hostname=name;hostnameRevision=configurationRevision();} persisted=name; hostnameStale=false;stale=false; invalidateConfiguration(); }} />{/if}
       {#if pages.clock}{@const Clock=pages.clock}<Clock feedback={$renderText(error)} active={route === 'clock'} kind="clock" {busy} {firmware} {snapshot} {stale} {perform} {command} refresh={() => refresh()} onedit={clearFeedback} />{/if}
@@ -630,8 +636,12 @@ import {type UiText, MessageError, catalogueLoaded, type Locale} from './message
   /* Brief activity note (fixed, in room the shell reserves; never interactive). */
   .activity-note { display:flex; align-items:center; gap:8px; width:max-content; max-width:100%; margin:0; padding:8px 14px; border:1px solid var(--sr-line); border-radius:var(--sr-radius); background:var(--sr-surface); color:var(--sr-ink); box-shadow:0 8px 20px #0004; font-size:13px; line-height:1.45; animation:note-fade 6s forwards; }
   .activity-note .tick { flex:none; width:5px; height:10px; margin:0 3px 3px 1px; border:solid var(--sr-active); border-width:0 2px 2px 0; transform:rotate(45deg); }
+  /* While a command or save waits for the controller: the same note, for as long as it takes. */
+  .activity-note.waiting { animation:none; }
+  .activity-note .dot { flex:none; width:7px; height:7px; margin:0 3px; border-radius:50%; background:var(--sr-amber); animation:note-pulse 1.4s ease-in-out infinite; }
+  @keyframes note-pulse { 50% { opacity:.25; } }
   @keyframes note-fade { 0%,80% { opacity:1; } 100% { opacity:0; } }
-  @media (prefers-reduced-motion:reduce) { .activity-note { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { .activity-note,.activity-note .dot { animation:none; } }
   @media(max-width:800px) { .activity-note { width:auto; margin:0 0 6px; box-shadow:0 6px 18px #0005; } }
   .help-connection { padding:12px 0; color:var(--sr-muted); font-size:14px; }
   .connection { padding:48px 0; max-width:520px; }

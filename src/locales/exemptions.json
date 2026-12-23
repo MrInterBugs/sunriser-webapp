@@ -255,21 +255,16 @@
     "api.ts": {
       "content-type": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "GET": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
-      "POST": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "hostname": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "PUT": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "Z": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "service_timeout": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "service_value": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
-      "X-SR-Framing": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
-      "sunriser.framing": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "x": "HTTP protocol tokens, ISO timestamp suffix and exact controller setting keys.",
       "GET /state": "Method and path of the requests that only read; never translated.",
       "GET /firmware.mp": "Method and path of the requests that only read; never translated.",
       "GET /bootload.mp": "Method and path of the requests that only read; never translated.",
       "GET /weather": "Method and path of the requests that only read; never translated.",
-      "GET /log": "Method and path of the requests that only read; never translated.",
-      "GET /errors": "Method and path of the requests that only read; never translated.",
       "GET /ok": "Method and path of the requests that only read; never translated.",
       "POST /": "Method and path of the requests that only read; never translated."
     },
@@ -318,7 +313,6 @@
       "description": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "author": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "timestamp": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
-      "x": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "connection": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "upload": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "acknowledgement": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
@@ -326,7 +320,8 @@
       "INIT": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "INSTALL": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
       "hostname": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
-      "a": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated."
+      "a": "Encoding, BEE record names, metadata keys, HTTP tokens and DOM tag; never translated.",
+      "waiting": "Internal stage of a failed recovery request; the displayed text uses translation messages."
     },
     "schedules.ts": {
       "error": "Internal saved-plan load-state identifiers.",
@@ -546,6 +541,16 @@
     },
     "catalogues.ts": {
       "catalogue": "Internal error marker for the startup loader; never shown."
+    },
+    "link.ts": {
+      "X-SR-Framing": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed.",
+      "GET-ONCE": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed.",
+      "same-origin": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed.",
+      "omit": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed.",
+      "close": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed.",
+      "close-after-answer": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed.",
+      "sunriser.framing": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed.",
+      "x": "HTTP protocol tokens and fetch options of requests that are sent once; never displayed."
     }
   },
   "files": {

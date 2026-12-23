@@ -26,6 +26,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
   import DraftBar from './ui/DraftBar.svelte';
   import StateBadge from './ui/StateBadge.svelte';
   import { saveConfiguration, type Firmware, type DeviceState } from "./api";
+  import { NotSentError } from "./link";
   import {
     parseSensorState,
     tenths,
@@ -216,8 +217,7 @@ import {type UiText, MessageError, errorText} from './messages.js';
     const ok=await perform(async()=>{
       await verifySensorRemoval(plan);
       if(!configurationCurrent(snapshotRevision))throw new MessageError(source('sensors.removalChanged'));
-      writeAttempted=true;
-      await saveConfiguration(plan.patch,firmware);
+      try{await saveConfiguration(plan.patch,firmware);}catch(e){writeAttempted=!(e instanceof NotSentError);throw e;}
       catalogue=plan.catalogue;
       delete editors[plan.rom];
       delete names[plan.rom];
