@@ -4,7 +4,8 @@ import {type Message, MessageError, source, renderMessage} from './messages.js';
  * Copyright (C) 2026 Aedan Lawrence (original contributions).
  * Includes code/configuration adapted from the SunRiser project contributors.
  * Upstream: https://github.com/LEDaquaristik/sunriser
- * Adapted for this frontend in 2026; see LICENSING.md and LICENSE.
+ * Adapted in 2026 using public and shipped SunRiser frontend material.
+ * See LICENSING.md for release scope and credits, and LICENSE for terms.
  */
 import { readConfig } from "./api.js";
 import { parseStoredJson } from "./stored-json.js";

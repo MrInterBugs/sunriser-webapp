@@ -6,7 +6,8 @@
  * Adapted for this frontend in 2026; see LICENSING.md and LICENSE.
  */
 // Exact legacy display catalogue; colours describe UI labels, not physical spectra.
-// Source: sunriser-webapp/app/modules/sunriser_colors_config.js
+// Adapted in 2026 from the shipped SunRiser frontend (window.sr_colors in 1.006 to 1.008).
+// See LICENSING.md for the release notices and the differences from public Git.
 const originalCatalogue: {id:string; name:string; color:string; replace_me_with?:string[]}[] = [
   {
     id: "625nm",
