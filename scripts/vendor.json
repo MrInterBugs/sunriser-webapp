@@ -1,5 +1,6 @@
 {
   "version": "1.008",
-  "url": "http://sunriser.ledaquaristik.de/NEW.BEE",
-  "sha256": "fde5a8c9f53ea5a916fba926436b392687db4a6c8d7f4d133d902e219ef3a206"
+  "sha256": "fde5a8c9f53ea5a916fba926436b392687db4a6c8d7f4d133d902e219ef3a206",
+  "bytes": 1255301,
+  "mcu_notice_sha256": "8fb8659342b2debd44cc4350f3b7c0e122b805ae2b79e76d592f7c81f6bbbf0b"
 }
