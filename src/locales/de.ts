@@ -1,6 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import type {MessageKey} from "./en.js";
 export const de = {
+  "weather-runtime.nextMoonCheck": "Nächste Mondlichtprüfung (ab dieser Abfrage)",
+  "location.title": "Standort für Mondlicht",
+  "location.about": "Bestimmt Mondaufgang und Monduntergang für alle Wetterprofile. Zeitzone und Sommerzeit bleiben unverändert.",
+  "location.default": "SunRiser-Standard (Westdeutschland)",
+  "location.custom": "Eigener Standort",
+  "location.latitude": "Breitengrad (°)",
+  "location.longitude": "Längengrad (°)",
+  "location.south": "−90 bis 90 · Süd ist negativ",
+  "location.west": "−180 bis 180 · West ist negativ",
+  "location.locate": "Meinen aktuellen Standort verwenden",
+  "location.pending": "Der Browser ermittelt deinen Standort…",
+  "location.failed": "Standort nicht verfügbar. Gib die Koordinaten manuell ein.",
+  "location.pair": "Breitengrad {v0}°, Längengrad {v1}°",
+  "location.invalidStored": "Ungültiger Standort für Mondlicht. Erwartet werden zwei Koordinaten oder die Standardeinstellung.",
+  "location.invalidLatitude": "Gib einen Breitengrad von −90 bis 90 mit bis zu sechs Nachkommastellen ein, zum Beispiel −33,8688.",
+  "location.invalidLongitude": "Gib einen Längengrad von −180 bis 180 mit bis zu sechs Nachkommastellen ein, zum Beispiel 151,2093.",
+  "location.unsupported": "Dieser Controller unterstützt den Standort für Mondlicht nicht. Verwende einen kompatiblen Controller oder eine Sicherung ohne diese Einstellung.",
   "common.joinMessages": "{v0} {v1}",
   "systemsettings.clockName": "Uhrzeit",
   "systemsettings.networkName": "Netzwerk",

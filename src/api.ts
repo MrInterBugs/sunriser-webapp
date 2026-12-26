@@ -8,6 +8,7 @@ import {MessageError, source} from './messages.js';
  * Third-party material retains its own terms.
  */
 import { decode, encode } from "@msgpack/msgpack";
+import { locationKey } from "./location.js";
 import {configurationSaved} from './configuration-state.js';
 import {withRetry} from './read-retry.js';
 import {answered, controllerFree, FRAMING_HEADER, HttpStatus, linkShared, needsFraming, NotSentError, once, readAfterWrite, rememberFraming, requestsReady, shapeOf, transient, unanswered} from './link.js';
@@ -15,6 +16,8 @@ import {answered, controllerFree, FRAMING_HEADER, HttpStatus, linkShared, needsF
 export interface Firmware {
   sunriser: string;
   version: string;
+  /** Optional contract versions from the running application, never from a saved config. */
+  capabilities?: unknown;
   pwm_count: 8 | 10;
   wifi: boolean;
   timestamp?: number;
@@ -139,6 +142,20 @@ export async function getFirmware(): Promise<Firmware> {
   linkShared(v.wifi);
   return v as unknown as Firmware;
 }
+export function supports(firmware: Firmware, feature: string, version = 1): boolean {
+  const caps = firmware.capabilities;
+  return record(caps) && Object.hasOwn(caps, feature) && caps[feature] === version;
+}
+
+// A retained editor may outlive a reboot or firmware change. Only controllers that
+// advertised the feature take this extra read on the existing metadata endpoint.
+export async function confirmLocation(firmware: Firmware) {
+  if (!supports(firmware, locationKey)) throw new MessageError(source("location.unsupported"));
+  const current = await getFirmware();
+  if (current.sunriser !== firmware.sunriser || !supports(current, locationKey))
+    throw new MessageError(source("location.unsupported"));
+}
+
 export async function getBootloader(): Promise<Record<string,unknown>> {
   const value=await request('GET /bootload.mp');
   if(!record(value))throw new MessageError(source("api.invalidBootloaderMetadata_39e0b"));
@@ -332,13 +349,17 @@ export async function saveConfiguration(
   values: Record<string, unknown>,
   firmware: Firmware,
 ) {
+  if (locationKey in values) await confirmLocation(firmware);
   const payload = {
     ...values,
     save_version: firmware.version,
     save_sunriser: firmware.sunriser,
   };
   await writeSettings(payload);
-  const actual = await readAfterWrite(() => readConfig(Object.keys(payload)));
+  const actual = await readAfterWrite(async () => {
+    if (locationKey in values) await confirmLocation(firmware);
+    return readConfig(Object.keys(payload));
+  });
   for (const [key, value] of Object.entries(payload))
     if (JSON.stringify(actual[key]) !== JSON.stringify(value))
       throw new MessageError(source("api.configurationReadbackMismatch_95937"));

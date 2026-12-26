@@ -15,7 +15,7 @@ The four themes use credited reference photographs.*
 - Daily curves, weekly programmes, numeric point editing and copy/shift tools.
 - Service mode, blackout and configurable clouds, rain, thunderstorms and moonlight.
 - Sensor readings, corrections, thresholds, channel responses and confirmed removal.
-- Clock, network, lighting tools, diagnostics and Help.
+- Clock with optional [moonlight location](#moonlight-location), network, lighting tools, diagnostics and Help.
 - Controller-aware getting-started guidance and an explicit saved-settings summary.
 - Backups, reviewed restores and separately confirmed firmware/reset operations.
 
@@ -63,6 +63,34 @@ Use a trusted network and retain backups. Network, clock, restore and firmware
 operations can interrupt aquarium control or access. Read the warnings and verify
 uncertain outcomes before resubmitting. Existing firmware HTTP limitations remain.
 Wi-Fi access-point scanning is unsupported.
+
+## Moonlight location
+
+On a compatible SR8 or SR10, open **Clock** and select **Moonlight location → Custom location**.
+This sets one location for all moonlight profiles. The time zone, daylight saving
+and daily lighting schedules stay independent.
+
+1. Enter latitude (−90 to 90) and longitude (−180 to 180) in decimal degrees.
+   Use a minus sign for south or west. A dot or comma and up to six decimal places
+   are accepted. For example, enter `−33.8688` and `151.2093` for Sydney.
+2. If available, **Use my current location** fills the draft only when you request it.
+   The browser may ask for permission and use its own location provider. Manual
+   entry works without that permission and on plain HTTP controller addresses.
+3. Review the values and save the Clock settings. The website reads the saved
+   values back. To clear a custom pair, choose **SunRiser default (western Germany)**
+   and save. Entering two zeroes selects a real location.
+
+The controls appear only when the running controller advertises
+`capabilities.moon_location = 1` in `/firmware.mp`. The original manufacturer
+firmware and older Rust builds do not advertise this capability. Updating just
+the website cannot enable it. The optional package below installs the original
+C applications.
+
+**Backups can contain precise coordinates.** Keep them private and keep a backup
+from before enabling this feature if you may return to older firmware. Recovery
+blocks backups containing `moon_location` on unsupported controllers, even if the
+value is an explicit reset. On a compatible controller, restoring a backup without
+this key leaves the current location unchanged.
 
 ## Static website
 
@@ -128,8 +156,8 @@ and website after reboot. Upload acknowledgement alone does not establish instal
 Leave the factory image and resident bootloader alone.
 
 The four credited themes and locked inputs produced the following local reference
-package with SHA-256 `2137e75e5667f9f9eb917366433123fd6f4ffa12de5885837d74c702c19ffeca`
-(3,899,247 bytes, 40 assets). Builds can vary by toolchain. This is a comparison
+package with SHA-256 `a9c116b8c24a91d7889f2051e317b6f6313a11af93efa510d58edbb7ee867387`
+(3,903,359 bytes, 40 assets). Builds can vary by toolchain. This is a comparison
 value, never a substitute for verification against the supplied input.
 
 ### Trying a lighting example

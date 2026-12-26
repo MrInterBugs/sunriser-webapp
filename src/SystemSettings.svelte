@@ -7,17 +7,19 @@ Frontend adaptation (2026); see LICENSING.md and LICENSE.
 Third-party material retains its own terms.
 -->
 <script lang="ts">
-import {type UiText, errorText} from './messages.js';
+import {type UiText, MessageError, errorText} from './messages.js';
  import {timezoneLabel} from "./timezone-labels";
  import {source,t,renderText,language} from './i18n';
  import {configurationState,configurationRevision,configurationCurrent} from './configuration-state';
  let snapshotRevision=$state(configurationRevision());
+  import MoonLocation from "./MoonLocation.svelte";
+  import { locationKey, locationDraft } from "./location";
   import ClockReadout from "./ui/ClockReadout.svelte";
   import EditorPage from './ui/EditorPage.svelte';
   import RefreshButton from './ui/RefreshButton.svelte';
   import DraftBar from './ui/DraftBar.svelte';
   import {
-    readConfig,
+    readConfig, supports, confirmLocation,
     saveConfiguration,
     utc,
     type Firmware,
@@ -87,7 +89,16 @@ import {type UiText, errorText} from './messages.js';
     await command({ time: seconds });
   }
   const wifi = $derived(firmware.wifi && firmware.pwm_count === 10);
-  const invalid = $derived(editor ? validation(kind, editor.draft, wifi) : "");
+  // A downgrade can leave a retained Clock draft behind. Hide the controls on a confirmed
+  // mismatch, keep the draft, and let Reload replace it with the older controller's settings.
+  let rejected = $state.raw<Firmware>();
+  const withLocation = $derived(kind === "clock" && firmware !== rejected && supports(firmware, locationKey));
+  function capabilityFailure(error: unknown): never {
+    if (error instanceof MessageError && error.uiMessage.key === "location.unsupported") rejected = firmware;
+    throw error;
+  }
+  const invalid = $derived(editor && "custom" in editor.baseline && !withLocation
+    ? source("location.unsupported") : editor ? validation(kind, editor.draft, wifi) : "");
   // Advice only: Save stays available because the controller remains reachable.
   const warnings = $derived(editor && kind === "network" ? networkWarnings(editor.draft, wifi) : []);
   const dirty = $derived(
@@ -111,7 +122,11 @@ import {type UiText, errorText} from './messages.js';
     loadFailure='';loadingSettings=true;
     try{await perform(
       async () => {
-        try{editor = await loadSettings(kind, wifi);snapshotRevision=configurationRevision();}
+        try{
+          if (withLocation) await confirmLocation(firmware).catch(capabilityFailure);
+          editor = await loadSettings(kind, wifi, withLocation);
+          snapshotRevision=configurationRevision();
+        }
         catch(e){loadFailure=e instanceof Error?errorText(e):source("systemsettings.configurationReadFailed_c5b59");throw e;}
       },
       source("systemsettings.v0SettingsLoaded_41a17",{v0:title}),
@@ -126,10 +141,11 @@ import {type UiText, errorText} from './messages.js';
       patch = settingsPatch(kind, current, wifi);
     await perform(
       async () => {
-        await saveConfiguration(patch, firmware);
+        await saveConfiguration(patch, firmware).catch(capabilityFailure);
         Object.assign(current.saved, patch);
         if ("wifi_ip4" in patch) current.legacyWifi = false;
         if (kind === "clock") {
+          if (locationKey in patch) Object.assign(current.draft, locationDraft(patch[locationKey]));
           if ("gmtoff" in patch) current.draft.gmtoff = String(patch.gmtoff);
           if ("nodst" in patch) current.draft.nodst = patch.nodst as boolean;
         }
@@ -145,7 +161,10 @@ import {type UiText, errorText} from './messages.js';
     // Verification deliberately updates only displayed persistence, never the draft.
     await perform(
       async () => {
-        editor!.saved = await readConfig(keysFor(kind, wifi));
+        if (withLocation) await confirmLocation(firmware).catch(capabilityFailure);
+        const saved = await readConfig(keysFor(kind, wifi, withLocation));
+        if (withLocation) locationDraft(saved[locationKey]);
+        editor!.saved = saved;
         showReadback = true;
       },
       source("systemsettings.verifiedSavedSettingsDraftsKept_a7de5"),
@@ -156,10 +175,16 @@ import {type UiText, errorText} from './messages.js';
   function summary() {
     if (!editor) return "";
     return Object.entries(editor.saved)
-      .filter(([key]) => key !== "time")
+      .filter(([key]) => key !== "time" && (key !== locationKey || withLocation))
       .map(
-        ([key, v]) =>
-          $t("systemsettings.v0V1_98b58",{v0:key,v1:key === "wifi_pass" ? (v ? $t('common.stored') : $t('common.empty')) : Array.isArray(v) ? v.join(".") : v === null ? $t('common.unset') : String(v)}),
+        ([key, v]) => {
+          if (key === locationKey) {
+            const place = locationDraft(v);
+            return $t("systemsettings.v0V1_98b58",{v0:$t("location.title"),v1:place.custom
+              ? $t("location.pair",{v0:place.latitude,v1:place.longitude}) : $t("location.default")});
+          }
+          return $t("systemsettings.v0V1_98b58",{v0:key,v1:key === "wifi_pass" ? (v ? $t('common.stored') : $t('common.empty')) : Array.isArray(v) ? v.join(".") : v === null ? $t('common.unset') : String(v)});
+        },
       )
       .join(" · ");
   }
@@ -292,6 +317,9 @@ import {type UiText, errorText} from './messages.js';
             <p>
               {$t("systemsettings.ntpRequiresAReachableTimeServerTheServerIs_59b4c")}
             </p>
+            {#if withLocation && "custom" in editor.draft}
+              {#key editor}<MoonLocation bind:draft={editor.draft} baseline={editor.baseline} {busy} {onedit} />{/key}
+            {/if}
           {:else}
             <p>
               {$t("systemsettings.hostnameIdentityIsEditedIn_71425")} <a href="#settings">{$t("app.settings_c7f73")}</a>{$t("systemsettings.ipv4FieldsUseFourDecimalOctetsEach0255_6a2d2")}

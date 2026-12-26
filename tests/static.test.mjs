@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { readFileSync, readdirSync } from 'node:fs';
-import { decode } from '@msgpack/msgpack';
+import { decode, encode } from '@msgpack/msgpack';
+import { runnerImport } from 'vite';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url));
 const load = file => JSON.parse(read(file));
@@ -49,4 +50,56 @@ test('build contains no binary packages, maps, or source dumps', () => {
     assert(/^(index\.html|notices\.html|a\/[\w.-]+\.(css|js)|p\/[\w.-]+\.(avif|webp))$/.test(f),f);
     assert(f.length <= 47);
   }
+});
+
+// Exercise the same TypeScript modules that ship with the website, without a server.
+const sourceModule = async name => (await runnerImport('./src/' + name + '.ts', {
+  configFile: false, envDir: false, publicDir: false,
+})).module;
+
+test('only the advertised moonlight capability enables the extra Clock key', async () => {
+  const { supports } = await sourceModule('api');
+  const { keysFor } = await sourceModule('system');
+  const firmware = { version: '1.008-rust' };
+  const key = 'moon_location';
+  for (const capabilities of [undefined, null, [], { [key]: true }, { [key]: '1' },
+      { [key]: 2 }, Object.create({ [key]: 1 })]) {
+    assert.equal(supports({ ...firmware, capabilities }, key), false);
+  }
+  assert(supports({ version: '1.008', capabilities: { [key]: 1, future: 2 } }, key));
+  const ordinary = keysFor('clock', false);
+  assert(!ordinary.includes(key));
+  assert.deepEqual(keysFor('clock', false, true), [...ordinary, key]);
+  assert.deepEqual(keysFor('network', true, true), keysFor('network', true));
+});
+
+test('Clock keeps time zone and location independent and distinguishes zero from reset', async () => {
+  const { locationDraft } = await sourceModule('location');
+  const { settingsPatch } = await sourceModule('system');
+  const baseline = { ...locationDraft([0, 0]), tz: 'UTC0' };
+  assert.equal(baseline.custom, true);
+  assert.deepEqual(locationDraft(null), locationDraft([]));
+  const edit = changes => settingsPatch('clock', { baseline, draft: { ...baseline, ...changes } }, false);
+  assert.deepEqual(edit({ tz: 'NPT-5:45' }), { tz: 'NPT-5:45' });
+  assert.deepEqual(edit({ latitude: '−33,8688', longitude: '151.2093' }),
+    { moon_location: [-33868800, 151209300] });
+  assert.deepEqual(edit({ latitude: '-90', longitude: '180' }), { moon_location: [-90000000, 180000000] });
+  assert.deepEqual(edit({ custom: false }), { moon_location: [] });
+  for (const latitude of ['', '1e1', '90.000001', '1.1234567', '1,2.3'])
+    assert.throws(() => edit({ latitude }), e => e.uiMessage?.key === 'location.invalidLatitude');
+  assert.throws(() => edit({ longitude: '-180.000001' }), e => e.uiMessage?.key === 'location.invalidLongitude');
+});
+
+test('coordinate backups require the integer pair or an explicit reset', async () => {
+  const { validateBackup } = await sourceModule('recovery');
+  for (const moon_location of [[], [0, 0], [90000000, -180000000]]) {
+    assert.deepEqual(validateBackup(encode({ moon_location })), { moon_location });
+  }
+  const invalid = e => e.uiMessage?.key === 'location.invalidStored';
+  for (const moon_location of [null, [1], [1, 2, 3], [0, false], ['1', 0], [90000001, 0], [0, -180000001]])
+    assert.throws(() => validateBackup(encode({ moon_location })), invalid);
+  assert.throws(() => validateBackup(encode({ moon_location: [0, 0] }, { forceIntegerToFloat: true })), invalid);
+  // A 64-bit marker is invalid even for a value small enough to fit in 32 bits.
+  const wide = Uint8Array.of(0x81, ...encode('moon_location'), 0x92, 0, 0xcf, 0, 0, 0, 0, 0, 0, 0, 1);
+  assert.throws(() => validateBackup(wide), invalid);
 });

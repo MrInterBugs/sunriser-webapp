@@ -86,6 +86,13 @@
     }
   },
   "literals": {
+    "location.ts": {
+      "moon_location": "MessagePack key and capability name."
+    },
+    "MoonLocation.svelte": {
+      "custom": "Internal option value for custom coordinates.",
+      "default": "Internal option value for the firmware default."
+    },
     "App.svelte": {
       "idle": "Internal route and load-state identifiers; never displayed as labels.",
       "index": "Internal route and load-state identifiers; never displayed as labels.",
