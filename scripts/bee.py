@@ -54,8 +54,9 @@ def mp_encode(v):
         return h + b''.join(mp_encode(k) + mp_encode(x) for k, x in v.items())
     raise TypeError(type(v))
 
-def gzip_bytes(data):
-    c = zlib.compressobj(9, zlib.DEFLATED, -15, 9, zlib.Z_DEFAULT_STRATEGY)
+def gzip_bytes(data, *, css=False):
+    # Shorter hash chains reduce the stored size of the embedded font CSS.
+    c = zlib.compressobj(9, zlib.DEFLATED, -15, 7 if css else 9, zlib.Z_DEFAULT_STRATEGY)
     body = c.compress(data) + c.flush()
     return b'\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff' + body + struct.pack('<II', zlib.crc32(data), len(data) & 0xffffffff)
 

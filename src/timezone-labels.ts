@@ -1,4 +1,6 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
+// SunRiser project option labels with German translations added in 2026.
+// Original contributions remain GPL-3.0-or-later. See timezones.json.license.
 // Display-only localisation of the static timezone catalogue; no rules or IDs change.
 export const germanTimezoneLabels:Readonly<Record<string,string>> = {
   "(UTC-06:00) Easter": "(UTC-06:00) Osterinsel",

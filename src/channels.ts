@@ -5,7 +5,8 @@ import {translate} from './i18n.js';
  * Copyright (C) 2026 Aedan Lawrence (original contributions).
  * Includes code/configuration adapted from the SunRiser project contributors.
  * Upstream: https://github.com/LEDaquaristik/sunriser
- * Adapted for this frontend in 2026; see LICENSING.md and LICENSE.
+ * Adapted in 2026 using public and shipped SunRiser frontend material.
+ * See LICENSING.md for release scope and credits, and LICENSE for terms.
  */
 import { writable, get, type Writable } from 'svelte/store';
 import { readSavedConfiguration, acceptSavedConfiguration } from './api.js';

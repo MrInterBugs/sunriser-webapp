@@ -9,13 +9,15 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --strictPort",
     "check": "node scripts/check-i18n.mjs && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit",
-    "build": "python3 scripts/package.py --check-input && python3 scripts/fetch-theme-photos.py --check && python3 scripts/notices.py --check && vite build && python3 scripts/package.py && npm run verify",
+    "build": "npm run rights && vite build",
     "preview": "vite preview --host 127.0.0.1 --strictPort",
     "verify": "node scripts/verify-package.mjs",
-    "test": "node --test tests/package.test.mjs",
+    "test": "node --test tests/static.test.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "fetch": "python3 scripts/fetch-inputs.py",
-    "setup": "python3 scripts/fetch-inputs.py --build"
+    "setup": "npm ci --ignore-scripts && npm run check && npm run build && npm test",
+    "package": "python3 scripts/package.py --check-input && npm run build && python3 scripts/package.py && npm run verify && npm run test:package",
+    "test:package": "node --test tests/package.test.mjs",
+    "rights": "node scripts/examples.mjs && node scripts/check-font.mjs && python3 scripts/notices.py --check && node scripts/rights.mjs"
   },
   "dependencies": {
     "@msgpack/msgpack": "3.1.2",

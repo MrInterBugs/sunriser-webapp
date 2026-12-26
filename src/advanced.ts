@@ -5,7 +5,8 @@ import {PWM_RAW_MAX, PWM_DEFAULT_DIMMER_MAX} from './pwm.js';
  * Copyright (C) 2026 Aedan Lawrence (original contributions).
  * Includes code/configuration adapted from the SunRiser project contributors.
  * Upstream: https://github.com/LEDaquaristik/sunriser
- * Adapted for this frontend in 2026; see LICENSING.md and LICENSE.
+ * Adapted in 2026 using public and shipped SunRiser frontend material.
+ * See LICENSING.md for release scope and credits, and LICENSE for terms.
  */
 export type LightingValues=Record<string,unknown>;
 export function lightingKeys(count:number){return ['higherminimum','oldfade',...Array.from({length:count},(_,i)=>['min','max','nosmart','onoff','manager'].map(k=>`pwm#${i+1}#${k}`)).flat()];}

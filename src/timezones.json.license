@@ -2,6 +2,7 @@ SPDX-License-Identifier: GPL-3.0-only
 
 Timezone choices adapted from SunRiser configuration.
 Original material: SunRiser project contributors.
-Source: https://github.com/LEDaquaristik/sunriser
+Legacy options: https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/templates/form/timezone.tx
+Modern presets: SunRiser 1.006 web index, window.sr_timezones. The shipped frontend notice and public configuration grant are discussed in LICENSING.md.
 Adapted in 2026 for this frontend. Original contributions: Aedan Lawrence.
 See LICENSE and LICENSING.md.
