@@ -24,16 +24,17 @@
       "quality": 84,
       "method": 6
     },
-    "resize": "Lanczos, native crop then downsample; no upscaling, sharpening or colour edits"
+    "resize": "Lanczos, native crop then downsample; no upscaling, sharpening or colour edits",
+    "metadata": "Remove source metadata, including the embedded ICC profile. Preserve the AV1 image data and the AVIF colour signalling."
   },
   "assets": [
     {
-      "file": "aquascape-c-1600-f4d1fb0c.avif",
+      "file": "aquascape-c-1600-961c57c6.avif",
       "variant": "desktop",
       "width": 1600,
       "height": 236,
-      "bytes": 76564,
-      "sha256": "f4d1fb0c1d5b0a3a2fc85390b5844bc3020a8656ad7dccde5ed256c6e44ec794",
+      "bytes": 73407,
+      "sha256": "961c57c6e25f2c4f023c1760cd3c540cc372e955b29bd8a5f16e871477d04294",
       "source_crop": [
         0,
         500,
@@ -41,7 +42,7 @@
         1221
       ],
       "licence": "CC BY-SA 3.0",
-      "path": "public/p/aquascape-c-1600-f4d1fb0c.avif"
+      "path": "public/p/aquascape-c-1600-961c57c6.avif"
     },
     {
       "file": "aquascape-c-1600-871dc1eb.webp",
@@ -60,12 +61,12 @@
       "path": "public/p/aquascape-c-1600-871dc1eb.webp"
     },
     {
-      "file": "aquascape-c-3040-2da30d41.avif",
+      "file": "aquascape-c-3040-c65b59c3.avif",
       "variant": "retina",
       "width": 3040,
       "height": 448,
-      "bytes": 237695,
-      "sha256": "2da30d419a814a12a7d2c1f61938d8ed82be474b1c751854b35b58b32b2c235d",
+      "bytes": 234538,
+      "sha256": "c65b59c3cbe54c7e684257df5249357a54bed082b239285e02d9532bc99aeddc",
       "source_crop": [
         0,
         500,
@@ -73,7 +74,7 @@
         1221
       ],
       "licence": "CC BY-SA 3.0",
-      "path": "public/p/aquascape-c-3040-2da30d41.avif"
+      "path": "public/p/aquascape-c-3040-c65b59c3.avif"
     },
     {
       "file": "aquascape-c-3040-b140f4b1.webp",
@@ -92,12 +93,12 @@
       "path": "public/p/aquascape-c-3040-b140f4b1.webp"
     },
     {
-      "file": "aquascape-c-800-f7c9cf14.avif",
+      "file": "aquascape-c-800-47225864.avif",
       "variant": "mobile",
       "width": 800,
       "height": 302,
-      "bytes": 56513,
-      "sha256": "f7c9cf14ede0eb352030fa5d086233d70f3794b9c03ab6baa58508ce336f129f",
+      "bytes": 53356,
+      "sha256": "472258645d013754e154c30ebc9ec1746a1f5307d78ea42de47d0cf0bb614b11",
       "source_crop": [
         384,
         50,
@@ -105,7 +106,7 @@
         1610
       ],
       "licence": "CC BY-SA 3.0",
-      "path": "public/p/aquascape-c-800-f7c9cf14.avif"
+      "path": "public/p/aquascape-c-800-47225864.avif"
     },
     {
       "file": "aquascape-c-800-833afa56.webp",

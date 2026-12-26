@@ -36,8 +36,9 @@ SHA-256 against the reviewed record and tracked file. It never writes to the sit
 EXIF orientation is applied before conversion to RGB. Each `source_crop` uses source
 pixels in left, top, right, bottom order, with the right and bottom edges excluded.
 A centred Lanczos fit preserves the target aspect ratio without upscaling. The mobile
-frames have separate crops. No sharpening or grading is applied. The encoder strips
-metadata. AVIF uses quality 58 at speed 6 with 4:4:4 colour. WebP uses quality 84
+frames have separate crops. No sharpening or grading is applied. Only the image data is encoded. The source ICC profile, EXIF and XMP
+are omitted. The six retained aquascape AVIFs have the same encoded AV1 data and
+colour signalling as before, with the redundant embedded profile removed. AVIF uses quality 58 at speed 6 with 4:4:4 colour. WebP uses quality 84
 and method 6. Codec differences can change the bytes. Review changes visually and
 check attribution before updating the hash-based filenames, manifests, references
 and rights inventory.

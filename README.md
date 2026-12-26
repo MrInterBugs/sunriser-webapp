@@ -128,8 +128,8 @@ and website after reboot. Upload acknowledgement alone does not establish instal
 Leave the factory image and resident bootloader alone.
 
 The four credited themes and locked inputs produced the following local reference
-package with SHA-256 `5c9a43f377882297abf20bd738fa1e02ac6d2e605ffe1b9871f1e70a2f4f8cad`
-(3,918,182 bytes, 40 assets). Builds can vary by toolchain. This is a comparison
+package with SHA-256 `2137e75e5667f9f9eb917366433123fd6f4ffa12de5885837d74c702c19ffeca`
+(3,899,247 bytes, 40 assets). Builds can vary by toolchain. This is a comparison
 value, never a substitute for verification against the supplied input.
 
 ### Trying a lighting example

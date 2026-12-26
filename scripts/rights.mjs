@@ -38,7 +38,10 @@ for (const dir of ['', 'themes/planted/', 'themes/reef/', 'themes/sun/']) {
     assert.equal(licence, item.original.licence);
     assert(lstatSync(join(root, path)).isFile(), path);
     assert.equal(digest(path), sha256);
-    assert.equal(read(path).length, asset.bytes);
+    const bytes = read(path);
+    assert.equal(bytes.length, asset.bytes);
+    const profile = file.endsWith('.avif') ? 'colrprof' : 'ICCP';
+    assert(!bytes.includes(profile), 'Unexpected embedded colour profile in ' + file);
     assert(file.includes('-' + sha256.slice(0,8) + '.'));
     assert(component.includes("'p/" + file + "'"));
     assert(/\.(webp|avif)$/.test(file));

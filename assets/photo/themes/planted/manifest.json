@@ -38,23 +38,24 @@
       "method": 6
     },
     "resize": "Lanczos, native crop then downsample; no upscaling, sharpening or colour edits",
-    "encoder": "Pillow 13.0.0"
+    "encoder": "Pillow 13.0.0",
+    "metadata": "Remove source metadata, including the embedded ICC profile. Preserve the AV1 image data and the AVIF colour signalling."
   },
   "assets": [
     {
-      "file": "planted-1600-bd305472.avif",
+      "file": "planted-1600-095e7448.avif",
       "variant": "desktop",
       "width": 1600,
       "height": 236,
-      "bytes": 65966,
-      "sha256": "bd305472e7013d9771408c851c4a54ecfa3ad43262811e10f266015358ab72e4",
+      "bytes": 62809,
+      "sha256": "095e744864999f43d00c595a763c6c6f34fc3b5ec2fd2e1989dcbd56b5c84ea7",
       "source_crop": [
         0,
         450,
         5051,
         1193
       ],
-      "path": "public/p/planted-1600-bd305472.avif",
+      "path": "public/p/planted-1600-095e7448.avif",
       "licence": "CC BY-SA 3.0"
     },
     {
@@ -74,19 +75,19 @@
       "licence": "CC BY-SA 3.0"
     },
     {
-      "file": "planted-3040-a6d116ee.avif",
+      "file": "planted-3040-abcfde37.avif",
       "variant": "retina",
       "width": 3040,
       "height": 448,
-      "bytes": 203862,
-      "sha256": "a6d116ee2c538e8f1fb3bc99416d9b121293d4fa3617ba6709d8dc7b628c605a",
+      "bytes": 200705,
+      "sha256": "abcfde37e5edb09b800a94e61fc0c577028ade98119a945a70d271d588f44b8a",
       "source_crop": [
         0,
         450,
         5051,
         1193
       ],
-      "path": "public/p/planted-3040-a6d116ee.avif",
+      "path": "public/p/planted-3040-abcfde37.avif",
       "licence": "CC BY-SA 3.0"
     },
     {
@@ -106,19 +107,19 @@
       "licence": "CC BY-SA 3.0"
     },
     {
-      "file": "planted-800-3bc60c0f.avif",
+      "file": "planted-800-5d3ecef1.avif",
       "variant": "mobile",
       "width": 800,
       "height": 302,
-      "bytes": 58439,
-      "sha256": "3bc60c0f4252dbe59d6fecb9e71ef1df5feaf8aed9246d0ad04f792c6bdd0412",
+      "bytes": 55282,
+      "sha256": "5d3ecef1ab3d67d7193068e815f590421e3a4713498fb95809c598e889defadc",
       "source_crop": [
         326,
         60,
         4725,
         1720
       ],
-      "path": "public/p/planted-800-3bc60c0f.avif",
+      "path": "public/p/planted-800-5d3ecef1.avif",
       "licence": "CC BY-SA 3.0"
     },
     {
