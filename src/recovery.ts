@@ -6,10 +6,11 @@ import {MessageError, type Message, source} from './messages.js';
  * Upstream: https://github.com/LEDaquaristik/sunriser
  * Adapted for this frontend in 2026; see LICENSING.md and LICENSE.
  */
+import { locationKey, storedLocation } from "./location.js";
 import { sha256 } from "./sha256.js";
 import { decode } from "@msgpack/msgpack";
 import {
-  checkReachable,
+  checkReachable, supports,
   getFirmware,
   getState,
   readConfig,
@@ -57,9 +58,12 @@ export function validateBackup(
         ? view.getUint16(at)
         : view.getUint32(at);
   };
-  function scan(depth: number, key = false, root = false): string | undefined {
+  function scan(depth: number, key = false, root = false, location = false): string | undefined {
     if (depth > 9) fail(source("recovery.valueNestingExceedsCLimitOfEight_4a7db"));
     const t = number(1);
+    // JS would also decode floats and 64-bit integers to numbers. Firmware needs integer markers.
+    if (location && depth === 2 && !(t <= 0x7f || t >= 0xe0 || (t >= 0xcc && t <= 0xce) || (t >= 0xd0 && t <= 0xd2)))
+      fail(source("location.invalidStored"));
     let len = -1,
       map = -1,
       array = -1;
@@ -98,7 +102,7 @@ export function validateBackup(
           hashes.add(h);
         }
         const start = pos;
-        scan(depth + 1);
+        scan(depth + 1, false, false, root && k === locationKey);
         if (root) encodedValues?.set(k, bytes.subarray(start, pos));
       }
       return;
@@ -107,7 +111,7 @@ export function validateBackup(
     if ((t & 0xf0) === 0x90) array = t & 15;
     else if (t === 0xdc || t === 0xdd) array = number(t === 0xdc ? 2 : 4);
     if (array >= 0) {
-      for (let i = 0; i < array; i++) scan(depth + 1);
+      for (let i = 0; i < array; i++) scan(depth + 1, false, false, location);
       return;
     }
     if (t <= 0x7f || t >= 0xe0 || [0xc0, 0xc2, 0xc3].includes(t)) return;
@@ -146,6 +150,7 @@ export function validateBackup(
       Object.values(v).forEach(finite);
   }
   finite(value);
+  if (Object.hasOwn(value, locationKey)) storedLocation(value[locationKey]);
   if (
     board &&
     value.save_sunriser !== undefined &&
@@ -458,6 +463,7 @@ export async function readRecovery(
   if (expectedBytes) {
     const expected = backupValueBytes(expectedBytes),
       keys = [...expected.keys()];
+    if (expected.has(locationKey) && !supports(firmware, locationKey)) fail(source("location.unsupported"));
     for (let i = 0; i < keys.length; i += 15) {
       const batch = keys.slice(i, i + 15);
       const actual = backupValueBytes(await readConfigBytes(batch));

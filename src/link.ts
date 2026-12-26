@@ -9,7 +9,7 @@ import {MessageError, source} from './messages.js';
 
 /** The request was not carried out: it never left, or the controller turned it away unread. */
 export class NotSentError extends MessageError {
-  constructor() { super(source('common.notSent')); }
+  constructor(reason = source('common.notSent')) { super(reason); }
 }
 export class HttpStatus extends MessageError {
   constructor(readonly status: number) { super(source("common.httpStatus", {v0: status})); }

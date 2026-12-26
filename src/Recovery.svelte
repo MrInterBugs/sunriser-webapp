@@ -12,7 +12,8 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
  import {t,renderText,language,source} from './i18n';
   import EditorPage from './ui/EditorPage.svelte';
   import StateBadge from './ui/StateBadge.svelte';
-  import type { Firmware, DeviceState } from "./api";
+  import { type Firmware, type DeviceState, supports, confirmLocation } from "./api";
+  import { locationKey } from "./location";
   import {
     validateBackup,
     validateBee,
@@ -119,7 +120,10 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
         throw new MessageError(source("recovery.fileExceedsLocalSizeLimit_9aa65"));
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (kind === "backup") {
-        values = validateBackup(bytes, firmware.pwm_count);
+        const checked = validateBackup(bytes, firmware.pwm_count);
+        if (locationKey in checked && !supports(firmware, locationKey))
+          throw new MessageError(source("location.unsupported"));
+        values = checked;
         backup = bytes;
         backupMessage = source("recovery.v0V1KeysV2BytesFormatValidSettingSemantics_6cdba",{v0:file.name,v1:sourceCount(Object.keys(values).length,'key'),v2:sourceCount(bytes.length,'byte')});
       } else {
@@ -193,6 +197,12 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     const ok = await perform(
       async () => {
         try {
+          if (op === "restore" && values && locationKey in values) {
+            try { await confirmLocation(firmware); }
+            catch (error) {
+              throw new NotSentError(error instanceof MessageError ? error.uiMessage : undefined);
+            }
+          }
           await run(op, upload);
           if(['restore','reset','factory'].includes(op))onconfigurationchange('acknowledged');
         } catch (e) {
