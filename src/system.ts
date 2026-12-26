@@ -6,6 +6,7 @@ import {errorText, type Message, MessageError, source} from './messages.js';
  * Upstream: https://github.com/LEDaquaristik/sunriser
  * Adapted for this frontend in 2026; see LICENSING.md and LICENSE.
  */
+import { locationDraft, locationError, locationKey, locationPatch } from "./location.js";
 import { readConfig } from "./api.js";
 import zones from "./timezones.json" with { type: "json" };
 export { zones };
@@ -47,8 +48,10 @@ export const networkFields = [
 ] as const;
 export const fieldsFor = (wifi: boolean) =>
   networkFields.filter((f) => !("wifi" in f) || wifi);
-export const keysFor = (route: SettingsPage, wifi: boolean) =>
-  route === "clock" ? clockKeys : fieldsFor(wifi).map((f) => f.key);
+export function keysFor(route: SettingsPage, wifi: boolean, withLocation = false) {
+  if (route === "network") return fieldsFor(wifi).map(f => f.key);
+  return withLocation ? [...clockKeys, locationKey] : clockKeys;
+}
 // Firmware tz.c grammar, validated independently with boundary/transition examples.
 export function validTimezone(value: string): boolean {
   if (value === "") return true;
@@ -161,9 +164,10 @@ export interface Editor {
 export async function loadSettings(
   route: SettingsPage,
   wifi: boolean,
+  withLocation = false,
 ): Promise<Editor> {
-  const raw = await readConfig(keysFor(route, wifi));
-  const draft: Values = {};
+  const raw = await readConfig(keysFor(route, wifi, withLocation));
+  const draft: Values = withLocation && route === "clock" ? locationDraft(raw[locationKey]) : {};
   for (const key of keysFor(route, wifi)) {
     const value = raw[key] ?? defaults[key];
     const field = fieldsFor(wifi).find((f) => f.key === key);
@@ -223,6 +227,8 @@ export function validation(
   wifi: boolean,
 ): Message | "" {
   if (route === "clock") {
+    const error = locationError(draft);
+    if (error) return error;
     if (!validTimezone(String(draft.tz)))
       return source("system.useAValidPOSIXTimezoneRuleOfAtMost_41df0");
     if (!zones.legacy.some((z) => String(z.id) === draft.timezone))
@@ -277,7 +283,7 @@ export function settingsPatch(
   editor: Editor,
   wifi: boolean,
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = route === "clock" ? locationPatch(editor.draft, editor.baseline) : {};
   for (const key of keysFor(route, wifi)) {
     const v = editor.draft[key];
     if (v === editor.baseline[key]) continue;
