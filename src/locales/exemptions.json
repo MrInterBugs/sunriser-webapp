@@ -32,10 +32,6 @@
       "text": "Service:",
       "reason": "Established term with the same spelling in English and German."
     },
-    "recovery.standard_2dfa6": {
-      "text": "Standard",
-      "reason": "Established term with the same spelling in English and German."
-    },
     "recovery.sha256_df745": {
       "text": ". SHA-256:",
       "reason": "Technical notation, unit, acronym or data-only interpolation; no prose to translate."
@@ -154,7 +150,6 @@
       "idle": "Internal state codes; displayed labels use translation messages."
     },
     "Recovery.svelte": {
-      "standard": "Operation identifiers, count-unit selectors, HTTP protocol tokens and download filenames.",
       "key": "Operation identifiers, count-unit selectors, HTTP protocol tokens and download filenames.",
       "byte": "Operation identifiers, count-unit selectors, HTTP protocol tokens and download filenames.",
       "GET": "Operation identifiers, count-unit selectors, HTTP protocol tokens and download filenames.",
@@ -174,7 +169,8 @@
       "neutral": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
       "backup": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
       "firmware": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
-      "reboot": "Internal view, style, DOM identity or operation code; displayed labels use translation messages."
+      "reboot": "Internal view, style, DOM identity or operation code; displayed labels use translation messages.",
+      "river": "Operation identifiers, count-unit selectors, HTTP protocol tokens and download filenames."
     },
     "ScheduleTools.svelte": {
       "level": "Internal shift operation and channel-selection identifiers.",
@@ -555,11 +551,11 @@
   },
   "files": {
     "channel-presets.ts": {
-      "sha256": "8a83880a1515777ab93561be1d2bdb0bcd406a0fe15cd6385b92d57b941400ad",
+      "sha256": "2331c2771b188043768fb663d1464439041cbb32f35a38d582b34709e437ff55",
       "reason": "Pinned vendor channel catalogue and explicit bilingual descriptor mapping; covered by every-preset tests."
     },
     "timezone-labels.ts": {
-      "sha256": "a7d85ae8b16ce63a8084e1c7842bd3a96c2f9aefa27087fa77d09878d32501dd",
+      "sha256": "0d323f356a0c30666c2a428527b1c7cb9f8299cd8213fbb419fab3bbe2264460",
       "reason": "Pinned German translation table for vendor timezone names and its display-only label lookup; unchanged proper place names are intentional."
     },
     "startup-build.ts": {

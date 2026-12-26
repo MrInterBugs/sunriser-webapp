@@ -66,7 +66,7 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
     result = $state<UiText>(source("recovery.noRecoveryOperationRequested_b80e1")),
     progress = $state<UiText>(""),
     selecting = $state(false),
-    demo = $state<keyof typeof demos>("standard");
+    demo = $state<keyof typeof demos>("river");
   let expected: Uint8Array | undefined;
   let readbackFailed=$state(false);
   // A firmware upload that stopped where the user may let it go on; nothing continues by itself.
@@ -332,12 +332,13 @@ import {errorText, type Message, type UiText, MessageError, sourceCount} from '.
       id="example"
       bind:value={demo}
       disabled={busy || selecting}
-      ><option value="standard">{$t("recovery.standard_2dfa6")}</option><option value="african_sun"
-        >aquaLUMix AFRICAN-SUN</option
-      ><option value="amazon_grow">aquaLUMix AMAZON-GROW</option><option
-        value="deepblue">aquaLUMix DEEP-BLUE</option
-      ><option value="spotbeam">spotBEAM</option></select
-    >
+      >
+        <option value="river">{$t("recovery.profileriver")}</option>
+        <option value="rocks">{$t("recovery.profilerocks")}</option>
+        <option value="canopy">{$t("recovery.profilecanopy")}</option>
+        <option value="lagoon">{$t("recovery.profilelagoon")}</option>
+        <option value="dusk">{$t("recovery.profiledusk")}</option>
+      </select>
     <button onclick={previewDemo} disabled={busy || selecting}
       >{$t("recovery.previewExample_69356")}</button
     >
