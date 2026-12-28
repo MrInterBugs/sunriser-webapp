@@ -103,3 +103,33 @@ test('coordinate backups require the integer pair or an explicit reset', async (
   const wide = Uint8Array.of(0x81, ...encode('moon_location'), 0x92, 0, 0xcf, 0, 0, 0, 0, 0, 0, 0, 1);
   assert.throws(() => validateBackup(wide), invalid);
 });
+
+test('weather countdowns follow the 32-bit millisecond counter across its rollover', async () => {
+  const { nextTransition, runtimeGroups, runtimeValue } = await sourceModule('weather-runtime');
+  const [none, missing] = ['weather-runtime.noneScheduled_d5072', 'systemsettings.notReported_98e85'];
+  const last = 2 ** 32 - 1, half = 2 ** 31;
+  const cases = [
+    // next, tick, seconds rounded down
+    [125000, 120000, 5], [120999, 120000, 0], [120000, 120000, 0], [119999, 120000, -1], [119000, 120000, -1],
+    [10012, 4294958001, 19], [10018, 4294958001, 19], // recorded from SR8 and SR10 simulators
+    [1, last, 0], [999, last, 1], [last, last - 5000, 5], // up to and just past the rollover
+    [last, 1, -1], [4294958001, 10012, -20], // overdue since before the rollover
+    [half, 1, 2147483], [half + 1, 1, -2147484], // as far ahead as the counter can tell, then overdue
+    [half - 1, last, -2147484], [half - 2, last, 2147483],
+  ];
+  for (const [next, tick, seconds] of cases) {
+    const shown = nextTransition(next, tick);
+    assert.equal(shown.key, 'diagnostics.v0S_2260e');
+    assert.equal(shown.values.v0, seconds, `${next} at ${tick}`);
+  }
+  for (const tick of [0, 120000, last]) assert.equal(nextTransition(0, tick).key, none);
+  assert.equal(nextTransition(5000, 0).values.v0, 5);
+  for (const bad of [undefined, null, '10012', -1, 1.5, NaN, Infinity, true]) {
+    assert.equal(nextTransition(bad, 120000).key, missing);
+    assert.equal(nextTransition(10012, bad).key, missing);
+  }
+  const countdowns = runtimeGroups.flatMap(g => g.fields).filter(([, , kind]) => kind === 'next');
+  assert.deepEqual(countdowns.map(([key]) => key),
+    ['clouds_next_state_tick', 'rain_next_tick', 'thunder_next_state_tick', 'moon_next_state_tick']);
+  for (const [, , kind] of countdowns) assert.equal(runtimeValue(10012, kind, 4294958001).values.v0, 19);
+});
