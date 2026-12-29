@@ -48,13 +48,17 @@ public distribution. No rights in reconstructed microcontroller sources are clai
 adapted software and configuration under GPLv3. Keep the above credits, source
 references, changes and licence notices with redistributions.
 
-- `src/channel-presets.ts` carries the 47-entry `window.sr_colors` catalogue from
-  shipped web JavaScript, including ordering, labels, display colours and grouped
-  choices. English display names are provided in this adaptation.
-- `src/timezones.json` includes the [legacy options](https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/templates/form/timezone.tx)
-  (82 entries) and the 68 entries of `window.sr_timezones` in the 1.006 web index. The adjacent
-  licence notice and `src/timezone-labels.ts` cover these choices and their localisation.
-- `src/sensors.ts` incorporates controller defaults. The modules listed above adapt
+- `src/channel-presets.ts` has 42 identifiers, names and display colours of the public repository's
+  [table](https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/web/js/sunriser_colors_config.js),
+  in its order. Controllers with later releases store five more identifiers, and other
+  channels for six lamps. These are needed so that settings keep their meaning. Their colours
+  and the English names are ours.
+- `src/timezones.json` has the public repository's [82 options](https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/templates/form/timezone.tx),
+  whose numbers controllers store. Its presets are made by `scripts/timezones.py` from the
+  [tz database](https://www.iana.org/time-zones) 2026f, which is in the public domain.
+- `src/sensors.ts` gives a new sensor the defaults of the public repository's
+  [sensor table](https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/web/js/sunriser_sensors_config.js).
+- The modules listed above adapt
   workflows, including channel assignment, weather, restore and system settings.
   Retain upstream credit throughout the UI, including Help and localised copy. The
   project's horizon mark, inline controls and styles follow their source notices.

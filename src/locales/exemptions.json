@@ -558,12 +558,12 @@
   },
   "files": {
     "channel-presets.ts": {
-      "sha256": "2331c2771b188043768fb663d1464439041cbb32f35a38d582b34709e437ff55",
-      "reason": "Pinned vendor channel catalogue and explicit bilingual descriptor mapping; covered by every-preset tests."
+      "sha256": "addbb9c15c5c48b9bbfa6ae26d178bcfdb7297d92d496649ba6473cb29016403",
+      "reason": "The public channel table and explicit bilingual names; covered by every-preset tests."
     },
     "timezone-labels.ts": {
-      "sha256": "0d323f356a0c30666c2a428527b1c7cb9f8299cd8213fbb419fab3bbe2264460",
-      "reason": "Pinned German translation table for vendor timezone names and its display-only label lookup; unchanged proper place names are intentional."
+      "sha256": "63c4315119e9e488ee3d1d04933162b5b86d61f8bfc485ff7f64d006ce57897f",
+      "reason": "German names of published time zone options and of places; unchanged proper place names are intentional."
     },
     "startup-build.ts": {
       "sha256": "ff84fd3945a38d52c7c4546baf96fae4e4a6940f33341ac184cafb1d8670c4fc",
