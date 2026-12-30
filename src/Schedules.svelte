@@ -400,7 +400,7 @@ import {type Message, type UiText, errorText} from './messages.js';
   .editor { border:0; padding:0; margin:0; min-width:0; }
   .save-bar { position:sticky; top:var(--sr-sticky-offset,0px); z-index:2; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 16px; border:1px solid var(--sr-line); border-radius:var(--sr-radius); background:var(--sr-canvas); } .save-bar.dirty { background:var(--sr-surface); }
   .save-bar p { font-size:12px; margin-top:4px; }
-  .selectors { display:grid; grid-template-columns:minmax(160px,320px) minmax(160px,240px); gap:16px; margin:12px 0; }
+  .selectors { display:grid; grid-template-columns:minmax(160px,240px) minmax(160px,240px); gap:16px; margin:12px 0; }
   .view-switch { display:flex; gap:8px; margin:12px 0 20px; border-bottom:1px solid var(--sr-line); }
   .view-switch button { min-height:48px; padding:10px 16px; border:0; border-bottom:3px solid transparent; border-radius:0; font-size:14px; background:transparent; color:var(--sr-muted); }
   .view-switch button[aria-pressed=true] { border-color:var(--sr-accent); color:var(--sr-accent); }

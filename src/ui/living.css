@@ -50,9 +50,9 @@
 @media(max-width:360px){.app-shell .workspace{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition:none!important;animation:none!important}}
 
-.app-shell .schedules .schedule-identity{display:grid;grid-template-columns:minmax(200px,1fr) minmax(360px,480px);gap:24px;align-items:center;padding:14px 18px;margin:12px 0 16px;border:1px solid var(--lv-p-line)}
+.app-shell .schedules .schedule-identity{display:grid;grid-template-columns:minmax(200px,1fr) minmax(360px,520px);gap:24px;align-items:center;padding:14px 18px;margin:12px 0 16px;border:1px solid var(--lv-p-line)}
 .app-shell .schedules .schedule-identity .selection-context{background:transparent;padding:0;margin:0}
-.app-shell .schedules .schedule-identity .selectors{margin:0;gap:14px;grid-template-columns:1fr 1fr}
+.app-shell .schedules .schedule-identity .selectors{margin:0;gap:14px;grid-template-columns:3fr 2fr}
 .app-shell .schedules .schedule-identity .channel-number{background:transparent;border:1px solid var(--lv-p-identity-line);color:var(--lv-p-link)}
 .app-shell .schedules .schedule-identity .selection-context strong{color:var(--lv-p-ink)}
 .app-shell .weather-profiles{padding:18px 16px;border:1px solid var(--lv-p-line)}
