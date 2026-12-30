@@ -1,8 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-only
 
-Timezone choices adapted from SunRiser configuration.
-Original material: SunRiser project contributors.
-Legacy options: https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/templates/form/timezone.tx
-Modern presets: SunRiser 1.006 web index, window.sr_timezones. The shipped frontend notice and public configuration grant are discussed in LICENSING.md.
-Adapted in 2026 for this frontend. Original contributions: Aedan Lawrence.
+presets: made by scripts/timezones.py from the tz database, release 2026f, which is in the public domain
+(https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz). Nothing of them is from a SunRiser release.
+legacy: the options of the SunRiser project's public repository, which is under GPL version 3. The numbers are stored by controllers.
+https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/templates/form/timezone.tx
+Original material: SunRiser project contributors. Original contributions: Aedan Lawrence.
 See LICENSE and LICENSING.md.

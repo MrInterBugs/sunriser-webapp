@@ -126,7 +126,7 @@ export const en = {
   "channelconfiguration.unknownPreserved_d5e08": "Unknown — preserved",
   "channelconfiguration.dimming_c71eb": "Dimming",
   "channelconfiguration.binaryOnOff_b7593": "Binary on/off",
-  "channelconfiguration.pumpCOSelectionsSetBinaryModeWhenEnteringThat_05b00": "Pump / CO₂ selections set binary mode when entering that category; leaving it restores dimming. Manual overrides are retained when switching within a category. The legacy DEEP-BLUE expansion leaves its uppercase UVA entry unchanged; select UVA explicitly if intended.",
+  "channelconfiguration.pumpCOSelectionsSetBinaryModeWhenEnteringThat_05b00": "Pump / CO₂ selections set binary mode when entering that category; leaving it restores dimming. Manual overrides are retained when switching within a category. aquaLUMix SEAWATER leaves the colour of its fourth channel as it is; select UVA there if intended.",
   "channelconfiguration.reloadReplacesUnsavedChannelConfigurationEditsBinaryChangesAffect_2d892": "Reload replaces unsaved channel settings. After changing on/off mode, check any unsaved Service or Sensor changes. Existing custom channel names are kept; this page does not rename them.",
   "channelconfiguration.readingChannelConfiguration_3592f": "Reading channel configuration…",
   "channelconfiguration.couldNotLoadChannelConfigurationRetryTheReadNo_d08ec": "Could not load channel configuration. Retry the read; no settings were written.",

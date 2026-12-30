@@ -20,20 +20,51 @@ test('five editable lighting plans match the download bytes', () => {
       assert(/^(dayplanner#marker#[1-4]|pwm#[1-4]#(color|manager))$/.test(key));
   }
 });
-test('controller catalogues retain identifiers and counts', () => {
+test('controller catalogues retain identifiers and rules', async () => {
   const {legacy,presets} = load('src/timezones.json');
   assert.deepEqual(legacy.map(z=>z.id),Array.from({length:82},(_,i)=>i+1));
-  assert.equal(presets.length,68);
-  assert.equal(new Set(presets.map(z=>z.tz)).size,68);
-  const ids = [...read('src/channel-presets.ts').toString().matchAll(/^\s+id: "([^"]+)",/gm)].map(m=>m[1]);
+  const rules = new Map(presets.map(z=>[z.tz,z.label]));
+  assert.equal(rules.size,presets.length);
+  // Rules that controllers have stored: one with summer time, one in reverse, one of a place that stays, one in numbers alone.
+  for (const [tz,label] of [['CET-1CEST,M3.5.0,M10.5.0/3','UTC+01:00 Berlin, Madrid, Rome'],['IST-1GMT0,M10.5.0,M3.5.0/1','UTC+01:00 Dublin'],
+    ['HST10','UTC-10:00 Honolulu'],['<+02>-2','UTC+02:00'],['<+0930>-9:30','UTC+09:30']]) assert.equal(rules.get(tz),label);
+  for (const {tz,label} of presets) {
+    const [,sign,hours,minutes='00'] = /^(?:<[^>]+>|[A-Za-z]+)(-?)(\d+)(?::(\d+))?/.exec(tz);
+    const ahead = sign||+hours+ +minutes===0 ? '+' : '-';
+    assert.equal(label.slice(0,9),'UTC'+ahead+hours.padStart(2,'0')+':'+minutes);
+    assert(tz.length<=64);
+  }
+  const {timezoneLabel} = await sourceModule('timezone-labels');
+  assert.equal(timezoneLabel('UTC+01:00 Berlin, Madrid, Rome','de'),'UTC+01:00 Berlin, Madrid, Rom');
+  assert.equal(timezoneLabel('UTC+02:00','de'),'UTC+02:00');
+  assert.equal(timezoneLabel(legacy[0].label,'de'),'(GMT-12:00) Internationale Datumsgrenze West');
+  const channels = await sourceModule('channel-presets');
+  const ids = channels.presets.map(p=>p.id);
   assert.equal(ids.length,47);
   assert.equal(new Set(ids).size,47);
+  for (const p of channels.presets) {
+    assert.match(p.color,/^#[0-9a-f]{6}$/);
+    for (const output of p.replace_me_with??[]) assert(ids.includes(output));
+  }
+  assert.deepEqual(channels.presets.find(p=>p.id==='aqualumix_seawater').replace_me_with,['7500k','13000k','465nm','UVA']);
   assert(ids.includes('UVA') && ids.includes('powerbeam3K'));
+  // A light's name ends with the one value that its identifier states, in both languages; nothing else claims one.
+  for (const p of channels.presets) {
+    const [,number,unit] = /^(\d+)(k|nm)$/.exec(p.id)??[];
+    const stated = number&&` (${number}\u00a0${unit==='k'?'K':'nm'})`;
+    for (const name of [channels.presetName(p,'en'),channels.presetName(p,'de')])
+      stated ? assert(name.endsWith(stated)&&name.length>stated.length,name) : assert(!/\d ?(K|nm)\b/i.test(name.replace(/\u00a0/g,' ')),name);
+  }
+  for (const [id,en,de] of [['625nm','Dawn Glow (625 nm)','Rotes Morgenlicht (625 nm)'],['3500k','Sunrise (3500 K)','Sonnenaufgang (3500 K)'],
+    ['6500k','Cool Daylight (6500 K)','Kühles Tageslicht (6500 K)'],['7500k','Cold Daylight (7500 K)','Kaltes Tageslicht (7500 K)'],['growx5','Plant Light','Licht für Pflanzen']]) {
+    const p=channels.presets.find(p=>p.id===id), plain=name=>name.replace(/\u00a0/g,' ');
+    assert.deepEqual([plain(channels.presetName(p,'en')),plain(channels.presetName(p,'de'))],[en,de]);
+  }
 });
 test('built notices and selected photography match all reviewed files', () => {
   const page = read('dist/notices.html');
   assert.deepEqual(page,read('public/notices.html'));
-  for (const text of ['Svelte 5.57.2','MessagePack 3.1.2','Vite preload helper 8.3.4',
+  for (const text of ['Svelte 5.57.2','MessagePack 3.1.2','Vite preload helper 8.3.8',
     'VoidZero Inc.', 'Manrope','GPL','photography-reef','photography-sun','photography-planted'])
     assert(page.includes(text), text);
   const photos = readdirSync(new URL('../dist/p/',import.meta.url));

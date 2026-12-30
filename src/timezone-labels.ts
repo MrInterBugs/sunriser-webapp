@@ -1,15 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// SunRiser project option labels with German translations added in 2026.
+// The SunRiser project's published option labels with German translations, and the places of the presets, added in 2026.
 // Original contributions remain GPL-3.0-or-later. See timezones.json.license.
 // Display-only localisation of the static timezone catalogue; no rules or IDs change.
 export const germanTimezoneLabels:Readonly<Record<string,string>> = {
-  "(UTC-06:00) Easter": "(UTC-06:00) Osterinsel",
-  "(UTC-06:00) Mexico City, Regina, Bahia Banderas, ...": "(UTC-06:00) Mexiko-Stadt, Regina, Bahia Banderas, ...",
-  "(UTC-01:00) Azores": "(UTC-01:00) Azoren",
-  "(UTC+00:00) Lisbon, Canary, Faroe, ...": "(UTC+00:00) Lissabon, Kanarische Inseln, Färöer, ...",
-  "(UTC+01:00) Berlin, Paris, Vienna, ...": "(UTC+01:00) Berlin, Paris, Wien, ...",
-  "(UTC+02:00) Athens, Helsinki, Kyiv, ...": "(UTC+02:00) Athen, Helsinki, Kyiv, ...",
-  "(UTC+02:00) Cairo": "(UTC+02:00) Kairo",
   "(GMT-12:00) International Date Line West": "(GMT-12:00) Internationale Datumsgrenze West",
   "(GMT-11:00) Midway Island, Samoa": "(GMT-11:00) Midwayinsel, Samoa",
   "(GMT-08:00) Pacific Time (US & Canada)": "(GMT-08:00) Pazifikzeit (USA und Kanada)",
@@ -50,5 +43,20 @@ export const germanTimezoneLabels:Readonly<Record<string,string>> = {
   "(GMT+12:00) Fiji, Kamchatka, Marshall Is.": "(GMT+12:00) Fidschi, Kamchatka, Marshallinseln"
 };
 
+/** The tz database's places whose German names are others. */
+const germanPlaces:Readonly<Record<string,string>> = {
+  Easter:'Osterinsel', Galapagos:'Galápagos', 'Mexico City':'Mexiko-Stadt', Havana:'Havanna', Jamaica:'Jamaika',
+  'South Georgia':'Südgeorgien', Azores:'Azoren', 'Cape Verde':'Kap Verde', Lisbon:'Lissabon', Canary:'Kanaren',
+  Rome:'Rom', Algiers:'Algier', Athens:'Athen', Bucharest:'Bukarest', Cairo:'Kairo', Tripoli:'Tripolis', Khartoum:'Khartum',
+  Moscow:'Moskau', Kirov:'Kirow', 'Addis Ababa':'Addis Abeba', Riyadh:'Riad', Baghdad:'Bagdad', Tehran:'Teheran', Tbilisi:'Tiflis',
+  Tashkent:'Taschkent', Karachi:'Karatschi', Bishkek:'Bischkek', Novosibirsk:'Nowosibirsk', Singapore:'Singapur',
+  Pyongyang:'Pjöngjang', Tokyo:'Tokio', Vladivostok:'Wladiwostok', Cocos:'Kokosinseln', Norfolk:'Norfolkinsel', Fiji:'Fidschi',
+  Chatham:'Chathaminseln', 'Isle of Man':'Insel Man',
+};
 /** Timezone option label in the selected language; only the Clock page uses it. */
-export const timezoneLabel=(label:string,locale:'en'|'de')=>locale==='de'?(germanTimezoneLabels[label]??label):label;
+export function timezoneLabel(label:string,locale:'en'|'de'){
+  if(locale!=='de')return label;
+  const [offset,places]=[label.slice(0,9),label.slice(10)];
+  if(!/^UTC[+-]\d\d:\d\d$/.test(offset))return germanTimezoneLabels[label]??label;
+  return (offset+' '+places.split(', ').map(place=>germanPlaces[place]??place).join(', ')).trimEnd();
+}
