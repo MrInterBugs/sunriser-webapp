@@ -52,7 +52,7 @@ test('controller catalogues retain identifiers and rules', async () => {
 test('built notices and selected photography match all reviewed files', () => {
   const page = read('dist/notices.html');
   assert.deepEqual(page,read('public/notices.html'));
-  for (const text of ['Svelte 5.57.2','MessagePack 3.1.2','Vite preload helper 8.3.4',
+  for (const text of ['Svelte 5.57.2','MessagePack 3.1.2','Vite preload helper 8.3.8',
     'VoidZero Inc.', 'Manrope','GPL','photography-reef','photography-sun','photography-planted'])
     assert(page.includes(text), text);
   const photos = readdirSync(new URL('../dist/p/',import.meta.url));
