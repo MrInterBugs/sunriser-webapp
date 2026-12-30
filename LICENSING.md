@@ -48,11 +48,13 @@ public distribution. No rights in reconstructed microcontroller sources are clai
 adapted software and configuration under GPLv3. Keep the above credits, source
 references, changes and licence notices with redistributions.
 
-- `src/channel-presets.ts` has 42 identifiers, names and display colours of the public repository's
+- `src/channel-presets.ts` has 42 identifiers and display colours of the public repository's
   [table](https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/web/js/sunriser_colors_config.js),
-  in its order. Controllers with later releases store five more identifiers, and other
-  channels for six lamps. These are needed so that settings keep their meaning. Their colours
-  and the English names are ours.
+  and its names of the lamps, of their outputs and, in German, of the pump, the valve and the
+  other colours. Controllers with later releases store five more identifiers, and other
+  channels for six lamps. These are needed so that settings keep their meaning. The names of
+  the lights (Dawn Glow, Rotes Morgenlicht and so on), the other English names and the colours
+  of the five are ours. A colour temperature or wavelength is given where the identifier states one.
 - `src/timezones.json` has the public repository's [82 options](https://github.com/LEDaquaristik/sunriser/blob/3de3e3550b5d1869630eeadeecda239f6c110dfb/share/templates/form/timezone.tx),
   whose numbers controllers store. Its presets are made by `scripts/timezones.py` from the
   [tz database](https://www.iana.org/time-zones) 2026f, which is in the public domain.

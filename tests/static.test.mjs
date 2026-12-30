@@ -48,6 +48,18 @@ test('controller catalogues retain identifiers and rules', async () => {
   }
   assert.deepEqual(channels.presets.find(p=>p.id==='aqualumix_seawater').replace_me_with,['7500k','13000k','465nm','UVA']);
   assert(ids.includes('UVA') && ids.includes('powerbeam3K'));
+  // A light's name ends with the one value that its identifier states, in both languages; nothing else claims one.
+  for (const p of channels.presets) {
+    const [,number,unit] = /^(\d+)(k|nm)$/.exec(p.id)??[];
+    const stated = number&&` (${number}\u00a0${unit==='k'?'K':'nm'})`;
+    for (const name of [channels.presetName(p,'en'),channels.presetName(p,'de')])
+      stated ? assert(name.endsWith(stated)&&name.length>stated.length,name) : assert(!/\d ?(K|nm)\b/i.test(name.replace(/\u00a0/g,' ')),name);
+  }
+  for (const [id,en,de] of [['625nm','Dawn Glow (625 nm)','Rotes Morgenlicht (625 nm)'],['3500k','Sunrise (3500 K)','Sonnenaufgang (3500 K)'],
+    ['6500k','Cool Daylight (6500 K)','Kühles Tageslicht (6500 K)'],['7500k','Cold Daylight (7500 K)','Kaltes Tageslicht (7500 K)'],['growx5','Plant Light','Licht für Pflanzen']]) {
+    const p=channels.presets.find(p=>p.id===id), plain=name=>name.replace(/\u00a0/g,' ');
+    assert.deepEqual([plain(channels.presetName(p,'en')),plain(channels.presetName(p,'de'))],[en,de]);
+  }
 });
 test('built notices and selected photography match all reviewed files', () => {
   const page = read('dist/notices.html');

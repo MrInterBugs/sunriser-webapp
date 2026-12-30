@@ -37,7 +37,7 @@
     "node_modules/vite/LICENSE.md": "a22152baa1aef74402443008e767e7c689a524c0909d19b0431d97f5ab066a13",
     "package-lock.json": "bccac0c401b5fc1b6784215ab16fc008a70b8348e96d791a169679de99819064",
     "scripts/vendor.json": "3c472647f97f3d6658a786da1608c68569df29830b8048e921020181880c8169",
-    "src/channel-presets.ts": "addbb9c15c5c48b9bbfa6ae26d178bcfdb7297d92d496649ba6473cb29016403",
+    "src/channel-presets.ts": "c2910523235884683ddc148e5b90d39cce6e2480cdd386bb5c1fbc58d0268eae",
     "src/examples.json": "123f81a01ec3bd3e4c2def41694f772c84ffe3d184707d22a4cf09bd9401d551",
     "src/examples.json.license": "d9218885c34b7e34e2d1b48d6b115c2cdf3bf70230f69e03aa04c39c6a638f01",
     "src/recovery-demos.json": "2c3b74dd145dabc6cc77c5452949f0fec9d68e555a95ce35d7068ae2666717b4",

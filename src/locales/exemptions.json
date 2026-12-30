@@ -558,8 +558,8 @@
   },
   "files": {
     "channel-presets.ts": {
-      "sha256": "addbb9c15c5c48b9bbfa6ae26d178bcfdb7297d92d496649ba6473cb29016403",
-      "reason": "The public channel table and explicit bilingual names; covered by every-preset tests."
+      "sha256": "c2910523235884683ddc148e5b90d39cce6e2480cdd386bb5c1fbc58d0268eae",
+      "reason": "The channel table with its names in both languages side by side; every entry is covered by tests."
     },
     "timezone-labels.ts": {
       "sha256": "63c4315119e9e488ee3d1d04933162b5b86d61f8bfc485ff7f64d006ce57897f",
