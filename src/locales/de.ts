@@ -127,7 +127,7 @@ export const de = {
   "channelconfiguration.unknownPreserved_d5e08": "Unbekannt — beibehalten",
   "channelconfiguration.dimming_c71eb": "Dimmen",
   "channelconfiguration.binaryOnOff_b7593": "Binär ein/aus",
-  "channelconfiguration.pumpCOSelectionsSetBinaryModeWhenEnteringThat_05b00": "Pumpen- und CO₂-Auswahl aktiviert beim Kategorienwechsel den Binärmodus; beim Verlassen wird Dimmen wiederhergestellt. Manuelle Vorgaben bleiben innerhalb einer Kategorie erhalten. Die ursprüngliche DEEP-BLUE-Erweiterung lässt den großgeschriebenen UVA-Eintrag unverändert; wählen Sie UVA bei Bedarf ausdrücklich.",
+  "channelconfiguration.pumpCOSelectionsSetBinaryModeWhenEnteringThat_05b00": "Pumpen- und CO₂-Auswahl aktiviert beim Kategorienwechsel den Binärmodus; beim Verlassen wird Dimmen wiederhergestellt. Manuelle Vorgaben bleiben innerhalb einer Kategorie erhalten. aquaLUMix SEAWATER lässt die Farbe seines vierten Kanals, wie sie ist; wählen Sie dort bei Bedarf UVA.",
   "channelconfiguration.reloadReplacesUnsavedChannelConfigurationEditsBinaryChangesAffect_2d892": "Neuladen ersetzt ungespeicherte Kanaleinstellungen. Prüfen Sie nach einer Änderung des Ein/Aus-Modus ungespeicherte Service- und Sensoränderungen. Vorhandene eigene Kanalnamen bleiben erhalten; diese Seite ändert sie nicht.",
   "channelconfiguration.readingChannelConfiguration_3592f": "Kanalkonfiguration wird gelesen…",
   "channelconfiguration.couldNotLoadChannelConfigurationRetryTheReadNo_d08ec": "Kanalkonfiguration konnte nicht geladen werden. Lesen erneut versuchen; es wurden keine Einstellungen geschrieben.",
