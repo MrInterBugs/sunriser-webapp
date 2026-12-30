@@ -148,6 +148,8 @@ Third-party material retains its own terms.
   .levels ul{grid-template-columns:1fr 1fr;gap:6px 16px}.levels li{grid-template-columns:8px minmax(0,1fr) 36px}.levels .bar{display:none}
   .actions :global(button:not(.link)){flex:1 1 100%}.hint{width:100%}.link{margin:0 auto}
  }
+ /* Phones: a light a line, so that its name with the value behind it is read at once. */
+ @media(max-width:480px){.levels ul{grid-template-columns:1fr}}
  /* Very small phones: the time on its own row, the four steps below it, all inside the card. */
  @media(max-width:380px){.clock{flex-wrap:wrap;justify-content:center}.clock input{order:-1;flex:1 0 100%;width:100%}.clock :global(button){flex:1 1 0;min-width:0}}
 </style>
