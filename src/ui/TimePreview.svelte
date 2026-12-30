@@ -133,7 +133,7 @@ Third-party material retains its own terms.
  .levels-title{margin:0 0 8px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--sr-muted)}
  .levels ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 28px}
  .levels li{display:grid;grid-template-columns:8px minmax(0,1fr) 64px 40px;align-items:center;gap:8px;font-size:12px}
- .levels li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sr-muted)}
+ .levels li span{overflow-wrap:anywhere;line-height:1.35;color:var(--sr-muted)}
  .bar{display:block;height:4px;border-radius:2px;background:var(--sr-line);overflow:hidden}.bar b{display:block;height:100%}
  .levels strong{font:600 12px var(--sr-mono);text-align:right}
  .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
